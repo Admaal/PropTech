@@ -37,13 +37,18 @@ Out of scope:
 ## Security architecture (summary)
 
 - **Multi-tenancy:** PostgreSQL Row Level Security on tenant tables; organization membership enforced in policies.
-- **Roles:** `member` can read and create the operations required by uploads; destructive
-  property, document, analysis, and Storage operations require an organization/platform admin.
+- **Roles:** `member` can read and upload documents; creating properties or candidates and
+  destructive property, document, analysis, and Storage operations require an
+  organization/platform admin. Memberships cannot be managed from client keys. The public
+  demo accounts are `member`.
 - **API:** Bearer JWT validated with Supabase on every request; business logic in services.
-- **Storage:** Private bucket; PDF-only; paths are scoped by organization/property/document UUIDs.
+- **Storage:** Private bucket; PDF-only; paths are scoped by organization/property/document UUIDs
+  and a table constraint ties `documents.storage_path` to its organization and document. An
+  uploader can remove their own file only while no document references it.
 - **Uploads:** `Idempotency-Key` plus an atomic database reservation prevents duplicate
-  metadata and concurrent quota over-consumption; the database caps ordinary users
-  at three analyses per day instead of trusting a client-supplied limit.
+  metadata and concurrent quota over-consumption; a database trigger caps ordinary users
+  at three analyses per organization per day, also for direct REST writes, and deleting rows
+  does not refund it ([ADR-011](docs/adr/011-invariantes-de-subida-en-la-base-de-datos.md)).
 - **AI:** Async processing via mcp-ai; service-role access is isolated there, jobs use
   database claims and leases, and Gemini output is validated with Zod before persistence.
 - **Secrets:** Never commit `.env`; production secrets in GCP Secret Manager, Vercel env vars, and GitHub Actions secrets.
@@ -56,7 +61,9 @@ Out of scope:
 - Rotate all secrets if the repository was ever private with real credentials in local files.
 - Set `DAILY_ANALYSIS_QUOTA` > 0 in production.
 - Use a strong random `INTERNAL_SERVICE_KEY` (not `dev-internal-key`).
-- Disable public signup in Supabase Auth if running a public demo.
+- Disable public signup in Supabase Auth if running a public demo, and enable
+  "Require current password when changing password".
+- Run `supabase/scripts/harden-demo-users.sql` and check `supabase/scripts/verify-00017.sql`.
 - Do not expose `SUPABASE_SERVICE_ROLE_KEY` or `GEMINI_API_KEY` to the browser.
 - Demo login uses server-only `DEMO_USER_PASSWORD` via `/api/demo-login` (never `NEXT_PUBLIC_*`).
 - Configure the same demo password in Vercel environment variables for production.

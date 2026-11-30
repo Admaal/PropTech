@@ -8,6 +8,7 @@
     "typecheck": "pnpm run -r typecheck",
     "test": "pnpm run -r test",
     "test:contracts": "node --test infra/*.test.mjs infra/terraform/*.test.mjs supabase/*.test.mjs",
+    "test:db": "node --test supabase/tests/security.db.test.mjs",
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "check:docs": "node scripts/check-doc-links.mjs",
     "test:e2e": "playwright test --grep-invert @full-stack",

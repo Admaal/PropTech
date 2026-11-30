@@ -86,6 +86,20 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
           NEXT_PUBLIC_API_URL: http://localhost:3001
 
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Postgres desechable con todas las migraciones: sin secretos ni dependencias.
+      - name: Database security tests (RLS, quota, migrations)
+        run: node --test supabase/tests/security.db.test.mjs
+
   terraform:
     runs-on: ubuntu-latest
     steps:

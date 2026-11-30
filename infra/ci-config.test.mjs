@@ -17,6 +17,10 @@ assert.match(workflow, /name: Web unit tests[\s\S]+pnpm --filter @proptech\/web 
 assert.match(workflow, /name: Server tests \(RLS\)[\s\S]+pnpm --filter @proptech\/server test/);
 assert.match(workflow, /name: MCP-AI tests[\s\S]+pnpm --filter @proptech\/mcp-ai test/);
 assert.match(workflow, /RUN_SUPABASE_INTEGRATION:\s*true/);
+assert.match(
+  workflow,
+  /\n  database:\r?\n[\s\S]+?timeout-minutes: 10[\s\S]+?node --test supabase\/tests\/security\.db\.test\.mjs/,
+);
 assert.ok(
   workflow.includes("demo-member@test.com"),
   "CI debe usar la identidad member de seed si no hay secret dedicado",

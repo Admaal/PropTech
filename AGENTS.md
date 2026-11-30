@@ -269,8 +269,12 @@ Implement only what is requested.
 
 - The MVP and the portfolio-readiness hardening phase are implemented.
 - The public repository must pass `pnpm scan:secrets`, `pnpm check:docs`,
-  `pnpm test:contracts`, `pnpm audit --audit-level high`, lint, typecheck,
-  tests, builds, Terraform validation, and the three Docker image builds.
+  `pnpm test:contracts`, `pnpm test:db`, `pnpm audit --audit-level high`, lint,
+  typecheck, tests, builds, Terraform validation, and the three Docker image builds.
+- `pnpm test:db` (CI job `database`, 10-minute timeout) runs the RLS, quota and
+  `00017` upgrade/rollback tests against a throwaway Supabase Postgres container.
+  It took 40 to 60 seconds locally on 2026-11-30 with the ~1.7 GB image already
+  downloaded; the CI image pull time has not been measured yet.
 - Supabase integration tests are mandatory on protected `main`/`master` pushes
   and require two demo identities plus the negative `member` identity.
 - Real credential rotation/revocation remains a manual publication prerequisite;

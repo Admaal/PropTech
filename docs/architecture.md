@@ -52,15 +52,18 @@ Arquitectura en capas ligera — no hexagonal completa:
 - Usuarios vinculados vía `organization_members`
 - RLS: `organization_id IN (SELECT private.user_organization_ids())`
 - La API usa el JWT del usuario → Supabase aplica RLS automáticamente
-- `member` conserva lectura e inserción del flujo de upload; las operaciones
-  destructivas requieren `private.user_is_org_admin(...)`.
+- `member` conserva lectura e inserción del flujo de upload; crear inmuebles o candidatos
+  y las operaciones destructivas requieren `private.user_is_org_admin(...)`.
+- La ruta del PDF y la cuota diaria se imponen en las tablas, así que valen también para
+  quien escribe en Supabase sin pasar por la API.
 
 ## Flujo IA (implementado)
 
 1. Usuario sube PDF con `Idempotency-Key` → server guarda temporalmente en Storage
 2. RPC atómica valida propiedad, cuota e idempotencia y crea metadata + análisis
    `status=pending` → responde **202**; la cuota normal de tres análisis diarios
-   se impone en PostgreSQL y no acepta un límite superior enviado por el cliente
+   se impone en PostgreSQL (trigger con contador propio: borrar no la devuelve) y no acepta un
+   límite superior enviado por el cliente
 3. Server dispara `POST /analyze` a mcp-ai (fire-and-forget)
 4. mcp-ai reclama el análisis con un lease; jobs abandonados se recuperan y no se
    procesan concurrentemente
@@ -94,6 +97,7 @@ Decisiones arquitectónicas formales (contexto, decisión, alternativas y consec
 - [ADR-008](adr/008-transporte-analisis-pubsub.md): Transporte de análisis por Pub/Sub con DLQ
 - [ADR-009](adr/009-estado-remoto-terraform-gcs.md): Estado de Terraform en un bucket remoto de GCS
 - [ADR-010](adr/010-tope-diario-gemini-cloud-quotas.md): Tope diario de peticiones a Gemini con Cloud Quotas
+- [ADR-011](adr/011-invariantes-de-subida-en-la-base-de-datos.md): Reglas de subida impuestas en la base de datos
 
 Resumen con trade-offs en el [README](../README.md#decisiones-y-trade-offs).
 
