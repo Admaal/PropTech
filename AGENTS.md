@@ -273,8 +273,8 @@ Implement only what is requested.
   typecheck, tests, builds, Terraform validation, and the three Docker image builds.
 - `pnpm test:db` (CI job `database`, 10-minute timeout) runs the RLS, quota and
   `00017` upgrade/rollback tests against a throwaway Supabase Postgres container.
-  It took 40 to 60 seconds locally on 2026-11-30 with the ~1.7 GB image already
-  downloaded; the CI image pull time has not been measured yet.
+  On 2026-11-30 it took 40 to 60 seconds locally with the ~1.7 GB image already
+  downloaded, and the CI job took 39 seconds including the pull from ghcr.io.
 - Supabase integration tests are mandatory on protected `main`/`master` pushes
   and require two demo identities plus the negative `member` identity.
 - Real credential rotation/revocation remains a manual publication prerequisite;
