@@ -10,10 +10,10 @@ El historial anterior es privado y no se reconstruye aquí.
   cuota de análisis y apuntar `storage_path` a ficheros ajenos hablando con Supabase directamente.
   Además, crear inmuebles y candidatos pasa a requerir admin, las cuentas demo son `member` y quien
   sube un PDF puede retirarlo si no se llegó a registrar.
-  [ADR-011](adr/011-invariantes-de-subida-en-la-base-de-datos.md).
+  [ADR-011](adr/011-invariantes-de-subida-en-la-base-de-datos.md). [#78](https://github.com/Admaal/PropTech/pull/78)
 
 ### Infraestructura y operación
-- **Tests contra un Postgres desechable** (`pnpm test:db` y job `database` en el CI).
+- **Tests contra un Postgres desechable** (`pnpm test:db` y job `database` en el CI). [#78](https://github.com/Admaal/PropTech/pull/78)
 
 ## 2026-11-15
 
