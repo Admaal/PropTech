@@ -8,7 +8,8 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 
-const IMAGE = "public.ecr.aws/supabase/postgres:17.6.1.147";
+// La misma imagen está en public.ecr.aws, pero su límite anónimo corta las descargas del CI.
+const IMAGE = "ghcr.io/supabase/postgres:17.6.1.147";
 const CONTAINER = `proptech-db-test-${process.pid}`;
 const SUPABASE_DIR = new URL("../", import.meta.url);
 const SEED_ORG_A = "11111111-1111-1111-1111-111111111111";
