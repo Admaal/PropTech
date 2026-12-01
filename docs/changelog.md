@@ -9,7 +9,7 @@ El historial anterior es privado y no se reconstruye aquí.
 - **Deuda menor:** la migración `00014_keep_alive` pasa a `00018` (había dos `00014`) y un test
   impide números repetidos; los errores internos del server se registran en JSON con mensaje
   (sin secretos), código y pila; los fallos del reconciliador llevan su código; y se borra código
-  sin uso.
+  sin uso. [#85](https://github.com/Admaal/PropTech/pull/85)
 
 ### Correcciones
 - **Recuperación de análisis en mcp-ai:** 20 análisis fallidos sin reintento dejaban al
