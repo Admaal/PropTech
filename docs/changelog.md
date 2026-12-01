@@ -3,6 +3,13 @@
 Cambios desde que el repositorio es público. Cada entrada enlaza a su pull request.
 El historial anterior es privado y no se reconstruye aquí.
 
+## 2026-12-01
+
+### Dependencias
+- **`cross-spawn` 7.1.0**, forzado con un override: la auditoría del CI fallaba por
+  [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) (inyección de comandos
+  en Windows). [#79](https://github.com/Admaal/PropTech/pull/79)
+
 ## 2026-11-30
 
 ### Correcciones
