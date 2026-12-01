@@ -94,7 +94,10 @@ export async function failExhaustedJobs(supabase: SupabaseClient): Promise<void>
     .or(`lease_until.is.null,lease_until.lt.${now}`);
 
   if (error) {
-    throw new Error(`No se pudieron cerrar los análisis agotados: ${error.message}`);
+    throw Object.assign(
+      new Error(`No se pudieron cerrar los análisis agotados: ${error.message}`),
+      { code: error.code },
+    );
   }
 }
 

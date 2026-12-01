@@ -5,6 +5,12 @@ El historial anterior es privado y no se reconstruye aquí.
 
 ## 2026-12-01
 
+### Mantenimiento
+- **Deuda menor:** la migración `00014_keep_alive` pasa a `00018` (había dos `00014`) y un test
+  impide números repetidos; los errores internos del server se registran en JSON con mensaje
+  (sin secretos), código y pila; los fallos del reconciliador llevan su código; y se borra código
+  sin uso. [#85](https://github.com/Admaal/PropTech/pull/85)
+
 ### Correcciones
 - **Reconciliación programada:** con mcp-ai a cero, un análisis atascado esperaba a la siguiente
   subida. Ahora Cloud Scheduler lanza el reconciliador cada 15 min, y mcp-ai pasa a facturarse

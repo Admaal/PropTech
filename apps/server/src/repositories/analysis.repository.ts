@@ -120,25 +120,6 @@ export class AnalysisRepository {
     return (data as AnalysisRow[]).map(mapRowWithFilename);
   }
 
-  async countCreatedToday(organizationId: string): Promise<number> {
-    const startOfDayUtc = new Date();
-    startOfDayUtc.setUTCHours(0, 0, 0, 0);
-
-    const { count, error } = await this.supabase
-      .from("document_analyses")
-      .select("id", { count: "exact", head: true })
-      .eq("organization_id", organizationId)
-      .gte("created_at", startOfDayUtc.toISOString());
-
-    if (error) {
-      throw new Error(
-        `Error al consultar cuota de análisis: ${error.message}`,
-      );
-    }
-
-    return count ?? 0;
-  }
-
   async findLatestCompletedByPropertyIds(
     propertyIds: string[],
   ): Promise<Record<string, LatestAnalysisSummary>> {

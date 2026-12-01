@@ -81,8 +81,11 @@ export async function reconcileAnalysisJobs(
   const supabase = createServiceClient();
   try {
     await failExhaustedJobs(supabase);
-  } catch {
-    console.error("[mcp-ai] No se pudieron cerrar los análisis agotados");
+  } catch (err) {
+    logEvent("error", "no se pudieron cerrar los análisis agotados", {
+      service: "mcp-ai",
+      errorCode: errorCode(err),
+    });
   }
 
   // Las mismas condiciones que claim_analysis_job, aplicadas antes del límite:
@@ -101,7 +104,10 @@ export async function reconcileAnalysisJobs(
     .limit(20);
 
   if (error) {
-    console.error("[mcp-ai] No se pudieron reconciliar jobs IA");
+    logEvent("error", "no se pudieron buscar análisis que reconciliar", {
+      service: "mcp-ai",
+      errorCode: error.code,
+    });
     return;
   }
 
@@ -109,7 +115,9 @@ export async function reconcileAnalysisJobs(
   try {
     rows = RecoverableAnalysisRowsSchema.parse(data ?? []);
   } catch {
-    console.error("[mcp-ai] Respuesta inválida al reconciliar jobs IA");
+    logEvent("error", "respuesta inválida al buscar análisis que reconciliar", {
+      service: "mcp-ai",
+    });
     return;
   }
 
@@ -135,6 +143,11 @@ export async function reconcileAnalysisJobs(
     );
   }
   await Promise.allSettled(analyses);
+}
+
+function errorCode(err: unknown): string | undefined {
+  const code = (err as { code?: unknown } | null)?.code;
+  return typeof code === "string" ? code : undefined;
 }
 
 function errorStatus(err: unknown): number | undefined {

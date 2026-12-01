@@ -7,6 +7,8 @@ export interface LogFields {
   model?: string;
   attempt?: number;
   status?: number;
+  /** Código de PostgREST o SQLSTATE: identifica el fallo sin texto libre. */
+  errorCode?: string;
 }
 
 type LogLevel = "info" | "warn" | "error";
@@ -24,6 +26,7 @@ const ALLOWED_FIELDS = [
   "model",
   "attempt",
   "status",
+  "errorCode",
 ] as const;
 
 export function logEvent(

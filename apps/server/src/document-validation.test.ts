@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAnalysisQuotaExceeded, isPdfBuffer } from "./lib/pdf-validation.js";
+import { isPdfBuffer } from "./lib/pdf-validation.js";
 import { sanitizeFilename } from "./lib/sanitize-filename.js";
 
 describe("isPdfBuffer", () => {
@@ -34,16 +34,5 @@ describe("sanitizeFilename", () => {
 
   it("usa fallback si el nombre queda vacío", () => {
     expect(sanitizeFilename("...")).toBe("document.pdf");
-  });
-});
-
-describe("isAnalysisQuotaExceeded", () => {
-  it("no limita cuando la cuota es 0", () => {
-    expect(isAnalysisQuotaExceeded(100, 0)).toBe(false);
-  });
-
-  it("bloquea cuando se alcanza la cuota", () => {
-    expect(isAnalysisQuotaExceeded(3, 3)).toBe(true);
-    expect(isAnalysisQuotaExceeded(2, 3)).toBe(false);
   });
 });
