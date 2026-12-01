@@ -25,6 +25,8 @@ El historial anterior es privado y no se reconstruye aquí.
   [ADR-005](adr/005-recuperacion-de-jobs-ia-con-leases.md). [#80](https://github.com/Admaal/PropTech/pull/80)
 
 ### Dependencias
+- **`minimatch` 11.0.8:** dos avisos publicados tras el cambio anterior afectaban a la 11.0.1
+  fijada (solo herramientas de lint).
 - **Alertas de Dependabot a cero:** los overrides fijaban versiones ya vulnerables de `hono`,
   `@hono/node-server`, `fast-uri`, `ip-address`, `qs` y `brace-expansion`; se suben a las
   corregidas y se añaden `minimatch` y `baseline-browser-mapping`. `vitest` pasa a 4.1.12.
