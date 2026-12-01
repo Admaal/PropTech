@@ -26,7 +26,7 @@ El historial anterior es privado y no se reconstruye aquí.
 
 ### Dependencias
 - **`minimatch` 11.0.8:** dos avisos publicados tras el cambio anterior afectaban a la 11.0.1
-  fijada (solo herramientas de lint).
+  fijada (solo herramientas de lint). [#86](https://github.com/Admaal/PropTech/pull/86)
 - **Alertas de Dependabot a cero:** los overrides fijaban versiones ya vulnerables de `hono`,
   `@hono/node-server`, `fast-uri`, `ip-address`, `qs` y `brace-expansion`; se suben a las
   corregidas y se añaden `minimatch` y `baseline-browser-mapping`. `vitest` pasa a 4.1.12.
