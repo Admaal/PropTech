@@ -36,6 +36,11 @@ En el SQL Editor, con el código ya fusionado y en este orden:
 Para volver atrás: `supabase/rollback/00017-rollback.sql` (reabre los agujeros que cierra
 [ADR-011](adr/011-invariantes-de-subida-en-la-base-de-datos.md)).
 
+### Aplicar la migración 00019 (tope de subidas a Storage)
+
+Con el código ya fusionado, ejecuta `supabase/migrations/00019_storage_upload_cap.sql` en el
+SQL Editor y sube un PDF en la demo. Para volver atrás: `supabase/rollback/00019-rollback.sql`.
+
 ## 2. Alertas de coste (manual)
 
 ### Google AI Studio

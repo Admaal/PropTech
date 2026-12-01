@@ -12,6 +12,12 @@ El historial anterior es privado y no se reconstruye aquí.
   sin uso. [#85](https://github.com/Admaal/PropTech/pull/85)
 
 ### Correcciones
+- **Reconciliación programada:** con mcp-ai a cero, un análisis atascado esperaba a la siguiente
+  subida. Ahora Cloud Scheduler lanza el reconciliador cada 15 min, y mcp-ai pasa a facturarse
+  por petición. [ADR-012](adr/012-reconciliacion-programada.md). [#83](https://github.com/Admaal/PropTech/pull/83)
+- **Tope de subidas a Storage** (migración `00019`): un `member` podía subir PDFs directamente
+  al bucket sin límite. Ahora son como mucho 5 nuevos por organización y día, salvo platform
+  admins. [ADR-011](adr/011-invariantes-de-subida-en-la-base-de-datos.md). [#82](https://github.com/Admaal/PropTech/pull/82)
 - **Recuperación de análisis en mcp-ai:** 20 análisis fallidos sin reintento dejaban al
   reconciliador sin ver los pendientes nuevos; un análisis interrumpido en su tercer intento se
   quedaba en `processing` para siempre y ahora acaba en `failed`; y la llamada a Gemini tiene un
@@ -19,6 +25,10 @@ El historial anterior es privado y no se reconstruye aquí.
   [ADR-005](adr/005-recuperacion-de-jobs-ia-con-leases.md). [#80](https://github.com/Admaal/PropTech/pull/80)
 
 ### Dependencias
+- **Alertas de Dependabot a cero:** los overrides fijaban versiones ya vulnerables de `hono`,
+  `@hono/node-server`, `fast-uri`, `ip-address`, `qs` y `brace-expansion`; se suben a las
+  corregidas y se añaden `minimatch` y `baseline-browser-mapping`. `vitest` pasa a 4.1.12.
+  [#84](https://github.com/Admaal/PropTech/pull/84)
 - **`cross-spawn` 7.1.0**, forzado con un override: la auditoría del CI fallaba por
   [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) (inyección de comandos
   en Windows). [#79](https://github.com/Admaal/PropTech/pull/79)
