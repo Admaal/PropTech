@@ -5,6 +5,12 @@ El historial anterior es privado y no se reconstruye aquí.
 
 ## 2026-12-01
 
+### Mantenimiento
+- **Deuda menor:** la migración `00014_keep_alive` pasa a `00018` (había dos `00014`) y un test
+  impide números repetidos; los errores internos del server se registran en JSON con mensaje
+  (sin secretos), código y pila; los fallos del reconciliador llevan su código; y se borra código
+  sin uso.
+
 ### Correcciones
 - **Recuperación de análisis en mcp-ai:** 20 análisis fallidos sin reintento dejaban al
   reconciliador sin ver los pendientes nuevos; un análisis interrumpido en su tercer intento se
