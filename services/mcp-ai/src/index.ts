@@ -12,6 +12,7 @@ import { resolveRequestId } from "./request-id.js";
 import { OAuth2Client } from "google-auth-library";
 import { handlePubsubPush, makePushAuthorizer } from "./pubsub-push.js";
 import { isValidInternalKey } from "./internal-auth.js";
+import { handleReconcile } from "./reconcile-route.js";
 
 const runtimeConfig = parseMcpConfig(process.env);
 const { internalServiceKey: internalKey } = runtimeConfig;
@@ -29,22 +30,39 @@ app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
-// Push de Pub/Sub autenticado por OIDC. Si falta la audiencia o la cuenta, se rechaza todo (fallo cerrado).
-const pushAudience = process.env.PUBSUB_PUSH_AUDIENCE;
-const pushServiceAccount = process.env.PUBSUB_PUSH_SERVICE_ACCOUNT;
+// Llamadas de Google (Pub/Sub, Cloud Scheduler) autenticadas por OIDC.
+// Si falta la audiencia o la cuenta, se rechaza todo (fallo cerrado).
 const oauthClient = new OAuth2Client();
-const authorizePush =
-  pushAudience && pushServiceAccount
+function oidcAuthorizer(audience: string | undefined, serviceAccountEmail: string | undefined) {
+  return audience && serviceAccountEmail
     ? makePushAuthorizer({
-        audience: pushAudience,
-        serviceAccountEmail: pushServiceAccount,
-        verifyIdToken: async (token, audience) => {
-          const ticket = await oauthClient.verifyIdToken({ idToken: token, audience });
+        audience,
+        serviceAccountEmail,
+        verifyIdToken: async (token, tokenAudience) => {
+          const ticket = await oauthClient.verifyIdToken({ idToken: token, audience: tokenAudience });
           const payload = ticket.getPayload();
           return { email: payload?.email, email_verified: payload?.email_verified };
         },
       })
     : async () => false;
+}
+
+const authorizePush = oidcAuthorizer(
+  process.env.PUBSUB_PUSH_AUDIENCE,
+  process.env.PUBSUB_PUSH_SERVICE_ACCOUNT,
+);
+const authorizeReconcile = oidcAuthorizer(
+  process.env.RECONCILE_AUDIENCE,
+  process.env.RECONCILE_SERVICE_ACCOUNT,
+);
+
+app.post("/internal/reconcile", async (req, res) => {
+  const result = await handleReconcile(req.header("authorization"), {
+    authorize: authorizeReconcile,
+    reconcile: () => reconcileAnalysisJobs(gemini),
+  });
+  res.status(result.status).end();
+});
 
 app.post("/pubsub/analyze", async (req, res) => {
   const result = await handlePubsubPush(
@@ -100,15 +118,18 @@ app.post("/analyze", (req, res) => {
   }
 });
 
-function scheduleRecovery(): void {
-  void reconcileAnalysisJobs(gemini).catch(() => {
-    console.error("[mcp-ai] Falló la reconciliación de jobs");
-  });
+// En local no hay Cloud Scheduler: se reconcilia con un temporizador. En Cloud Run no, porque
+// fuera de una petición la CPU está limitada y un trabajo reclamado se quedaría a medias.
+if (!process.env.RECONCILE_AUDIENCE) {
+  const scheduleRecovery = (): void => {
+    void reconcileAnalysisJobs(gemini).catch(() => {
+      console.error("[mcp-ai] Falló la reconciliación de jobs");
+    });
+  };
+  const recoveryTimer = setInterval(scheduleRecovery, 60_000);
+  recoveryTimer.unref();
+  scheduleRecovery();
 }
-
-const recoveryTimer = setInterval(scheduleRecovery, 60_000);
-recoveryTimer.unref();
-scheduleRecovery();
 
 app.listen(port, "0.0.0.0", () => {
   console.log(`MCP-AI escuchando en el puerto ${port}`);

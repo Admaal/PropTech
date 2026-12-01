@@ -218,6 +218,26 @@ describe("reconcileAnalysisJobs — candidatos", () => {
   });
 });
 
+describe("reconcileAnalysisJobs — dentro de la petición", () => {
+  it("no termina hasta que acaban los análisis que lanza", async () => {
+    vi.useFakeTimers();
+    const pending = analysis();
+    const backend = fakeBackend([pending], { grantClaims: true });
+
+    let finished = false;
+    const reconcile = reconcileAnalysisJobs(gemini).then(() => {
+      finished = true;
+    });
+    await vi.waitFor(() => expect(backend.geminiModelsCalled).toEqual(["gemini-a"]));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(finished).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(61_000);
+    await reconcile;
+    expect(pending.status).toBe("failed");
+  });
+});
+
 describe("reconcileAnalysisJobs — trabajos agotados", () => {
   it("un processing agotado con lease vencido acaba failed con mensaje, y solo una vez", async () => {
     const stuck = analysis({ status: "processing", attempt_count: 3, lease_until: past() });

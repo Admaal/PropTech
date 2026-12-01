@@ -66,8 +66,10 @@ Arquitectura en capas ligera — no hexagonal completa:
    límite superior enviado por el cliente
 3. Server dispara `POST /analyze` a mcp-ai (fire-and-forget)
 4. mcp-ai reclama el análisis con un lease; jobs abandonados se recuperan y no se
-   procesan concurrentemente. Un reconciliador (al arrancar y cada 60 s) reintenta solo
-   lo reclamable y cierra como `failed` lo que agotó sus tres intentos
+   procesan concurrentemente. Un reconciliador reintenta solo lo reclamable y cierra como
+   `failed` lo que agotó sus tres intentos. En Cloud Run lo lanza Cloud Scheduler cada 15 min
+   por `POST /internal/reconcile` (OIDC), aunque mcp-ai esté a cero; en local, un temporizador
+   cada 60 s ([ADR-012](adr/012-reconciliacion-programada.md))
 5. mcp-ai descarga PDF, llama Gemini (máximo 120 s por llamada), valida Zod, actualiza
    Supabase
 6. Frontend hace polling a `GET /analyses/:id` cada 2s
@@ -100,6 +102,7 @@ Decisiones arquitectónicas formales (contexto, decisión, alternativas y consec
 - [ADR-009](adr/009-estado-remoto-terraform-gcs.md): Estado de Terraform en un bucket remoto de GCS
 - [ADR-010](adr/010-tope-diario-gemini-cloud-quotas.md): Tope diario de peticiones a Gemini con Cloud Quotas
 - [ADR-011](adr/011-invariantes-de-subida-en-la-base-de-datos.md): Reglas de subida impuestas en la base de datos
+- [ADR-012](adr/012-reconciliacion-programada.md): Reconciliación lanzada por Cloud Scheduler
 
 Resumen con trade-offs en el [README](../README.md#decisiones-y-trade-offs).
 

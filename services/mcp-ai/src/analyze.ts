@@ -113,23 +113,28 @@ export async function reconcileAnalysisJobs(
     return;
   }
 
+  // Se espera a los análisis: en Cloud Run la CPU solo está asignada durante la petición.
+  const analyses = [];
   for (const row of rows) {
     const document = Array.isArray(row.documents)
       ? row.documents[0]
       : row.documents;
     if (!document) continue;
 
-    void runAnalysis(
-      {
-        analysisId: row.id,
-        documentId: row.document_id,
-        organizationId: row.organization_id,
-        storagePath: document.storage_path,
-      },
-      newRequestId(),
-      gemini,
+    analyses.push(
+      runAnalysis(
+        {
+          analysisId: row.id,
+          documentId: row.document_id,
+          organizationId: row.organization_id,
+          storagePath: document.storage_path,
+        },
+        newRequestId(),
+        gemini,
+      ),
     );
   }
+  await Promise.allSettled(analyses);
 }
 
 function errorStatus(err: unknown): number | undefined {
