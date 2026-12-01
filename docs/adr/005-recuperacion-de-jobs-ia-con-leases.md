@@ -49,5 +49,6 @@ mismo análisis. Una cola gestionada no forma parte del alcance de este portfoli
   condiciones de `claim_analysis_job`: si cambian en SQL, hay que cambiarlas también.
 - El cierre de agotados compara el lease con el reloj de mcp-ai. Con un lease de 300 s
   renovado cada 30 s, un desfase de segundos no cierra un worker vivo.
-- El reconciliador solo corre mientras hay una instancia de mcp-ai
-  (`min_instance_count = 0`): un análisis abandonado puede esperar al siguiente arranque.
+- El reconciliador solo corría mientras había una instancia de mcp-ai
+  (`min_instance_count = 0`). Desde [ADR-012](012-reconciliacion-programada.md) lo lanza
+  Cloud Scheduler cada 15 min.

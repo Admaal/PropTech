@@ -175,6 +175,15 @@ resource "google_cloud_run_v2_service" "mcp_ai" {
         name  = "PUBSUB_PUSH_SERVICE_ACCOUNT"
         value = google_service_account.analysis_push.email
       }
+      # Reconciliación programada (ADR-012): mismo esquema OIDC, con su propia cuenta.
+      env {
+        name  = "RECONCILE_AUDIENCE"
+        value = "${var.mcp_ai_url}/internal/reconcile"
+      }
+      env {
+        name  = "RECONCILE_SERVICE_ACCOUNT"
+        value = google_service_account.reconcile_scheduler.email
+      }
       env {
         name = "GEMINI_API_KEY"
         value_source {
@@ -217,8 +226,9 @@ resource "google_cloud_run_v2_service" "mcp_ai" {
           cpu    = "1"
           memory = "512Mi"
         }
-        # CPU activa tras el 202: runAnalysis sigue en background con Gemini.
-        cpu_idle = false
+        # Facturación por petición: el push de Pub/Sub y la reconciliación programada esperan
+        # al análisis dentro de la petición (ADR-012). El envío HTTP en segundo plano es solo local.
+        cpu_idle = true
       }
     }
 
