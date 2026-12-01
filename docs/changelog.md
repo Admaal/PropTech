@@ -16,6 +16,7 @@ El historial anterior es privado y no se reconstruye aquí.
 - **Alertas de Dependabot a cero:** los overrides fijaban versiones ya vulnerables de `hono`,
   `@hono/node-server`, `fast-uri`, `ip-address`, `qs` y `brace-expansion`; se suben a las
   corregidas y se añaden `minimatch` y `baseline-browser-mapping`. `vitest` pasa a 4.1.12.
+  [#84](https://github.com/Admaal/PropTech/pull/84)
 - **`cross-spawn` 7.1.0**, forzado con un override: la auditoría del CI fallaba por
   [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) (inyección de comandos
   en Windows). [#79](https://github.com/Admaal/PropTech/pull/79)
