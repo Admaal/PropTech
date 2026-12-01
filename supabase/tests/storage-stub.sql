@@ -13,7 +13,8 @@ CREATE TABLE storage.objects (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   bucket_id TEXT,
   name TEXT,
-  owner_id TEXT
+  owner_id TEXT,
+  created_at TIMESTAMPTZ DEFAULT now()
 );
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 

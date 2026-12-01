@@ -133,7 +133,8 @@ el cliente ni desde una variable de entorno no acompañada por una migración.
   solo accede a URL/anon/internal y el segundo a service-role/Gemini/internal.
 - Para demo local usa `docker compose up --build` (ver README raíz). El puerto
   3002 queda ligado a loopback; usa `INTERNAL_SERVICE_KEY` fuerte.
-- **`cpu_idle = true`** en Terraform (request-based billing): Cloud Run solo factura CPU durante peticiones. Sin esto, el coste puede multiplicarse.
+- **`cpu_idle = true`** en Terraform (request-based billing), también en mcp-ai: Cloud Run solo factura CPU durante peticiones. Sin esto, el coste puede multiplicarse.
+- **Reconciliación programada** (`reconcile-scheduler.tf`, [ADR-012](../../docs/adr/012-reconciliacion-programada.md)): Cloud Scheduler llama a `POST /internal/reconcile` de mcp-ai cada 15 min con un OIDC de la cuenta `reconcile-scheduler`, que solo puede invocar mcp-ai.
 - **Scale-to-zero** (`min_instance_count = 0`): la demo se despierta sola; la primera visita puede tardar ~15 s (UX en `/login`).
 
 ## Modo A — Portfolio activo (recomendado)

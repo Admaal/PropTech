@@ -107,6 +107,11 @@ function upload(t, { documentId = randomUUID(), key = randomUUID(), path } = {})
     'x.pdf', 'application/pdf', '${key}', 3);`;
 }
 
+/** Sube un PDF al bucket como lo haría storage-api con el JWT del usuario. */
+const putPdf = (t, documentId = randomUUID()) => `
+  INSERT INTO storage.objects (bucket_id, name, owner_id)
+  VALUES ('documents', '${pathFor(t, documentId)}', current_setting('request.jwt.claim.sub'));`;
+
 const countAnalyses = (t) =>
   ok(`SELECT count(*) FROM document_analyses WHERE organization_id = '${t.org}';`);
 
@@ -387,6 +392,44 @@ test("member borra su PDF huérfano, no uno referenciado ni ajeno", async () => 
   assert.equal(await ok(remove(referenced)), "");
 });
 
+test("guarda: subir el PDF y darlo de alta por la RPC sigue funcionando", async () => {
+  const t = await tenant();
+  const documentId = randomUUID();
+  await ok(asUser(t.member, putPdf(t, documentId) + upload(t, { documentId })));
+});
+
+test("un member no sube más de 5 PDFs al día a su organización", async () => {
+  const [t, other] = [await tenant(), await tenant()];
+  for (let i = 0; i < 5; i++) await ok(asUser(t.member, putPdf(t)));
+  await fails(asUser(t.member, putPdf(t)), /row-level security/);
+  await fails(asUser(t.admin, putPdf(t)), /row-level security/);
+  // El tope es de cada organización.
+  await ok(asUser(other.member, putPdf(other)));
+});
+
+test("los PDFs de ayer no cuentan para hoy", async () => {
+  const t = await tenant();
+  await ok(Array.from({ length: 5 }, () => `
+    INSERT INTO storage.objects (bucket_id, name, owner_id, created_at)
+    VALUES ('documents', '${pathFor(t, randomUUID())}', '${t.member}', now() - interval '1 day');`).join(""));
+  await ok(asUser(t.member, putPdf(t)));
+});
+
+test("platform admin sube sin límite", async () => {
+  const t = await tenant();
+  await ok(`INSERT INTO platform_admins (user_id) VALUES ('${t.admin}');`);
+  for (let i = 0; i < 6; i++) await ok(asUser(t.admin, putPdf(t)));
+});
+
+test("borrar un huérfano libera el hueco", async () => {
+  const t = await tenant();
+  const orphan = randomUUID();
+  await ok(asUser(t.member, putPdf(t, orphan)));
+  for (let i = 0; i < 4; i++) await ok(asUser(t.member, putPdf(t)));
+  await ok(asUser(t.member, `DELETE FROM storage.objects WHERE name = '${pathFor(t, orphan)}';`));
+  await ok(asUser(t.member, putPdf(t)));
+});
+
 test("el script deja la demo como member y solo en su org", async () => {
   const [demoA, demoB] = [randomUUID(), randomUUID()];
   // El alta de cada usuario le crea además una organización personal como admin.
@@ -419,7 +462,19 @@ test("el script deja la demo como member y solo en su org", async () => {
   ]);
 });
 
-// Va al final: modifica el esquema que usan los demás casos.
+// Los rollbacks van al final: modifican el esquema que usan los demás casos.
+test("migración 00019: rollback y reaplicación", async () => {
+  const t = await tenant();
+  for (let i = 0; i < 5; i++) await ok(asUser(t.member, putPdf(t)));
+  await fails(asUser(t.member, putPdf(t)), /row-level security/);
+
+  await ok(await sqlFile("rollback/00019-rollback.sql"));
+  await ok(asUser(t.member, putPdf(t)));
+
+  await ok(await sqlFile("migrations/00019_storage_upload_cap.sql"));
+  await fails(asUser(t.member, putPdf(t)), /row-level security/);
+});
+
 test("migración 00017: rollback y reaplicación", async () => {
   const rollback = await sqlFile("rollback/00017-rollback.sql");
   const migration = await sqlFile("migrations/00017_upload_hardening.sql");

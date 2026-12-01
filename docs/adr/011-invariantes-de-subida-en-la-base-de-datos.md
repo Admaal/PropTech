@@ -46,4 +46,7 @@ comprobación previa y manda el trigger.
   contra el Supabase real, que ya no permite repetirlos sin agotar la cuota.
 - La suite usa un sustituto mínimo del esquema `storage`: el comportamiento de Storage real se
   comprueba tras aplicar la migración.
-- Un `member` todavía puede subir ficheros a Storage sin crear documento ni límite de número.
+- Un `member` todavía puede subir ficheros a Storage sin crear documento. Desde `00019` son
+  como mucho 5 PDFs nuevos por organización y día (UTC), salvo platform admins: por encima de
+  la cuota de 3, porque la API borra el PDF de los intentos rechazados. Dos subidas simultáneas
+  pueden pasar el tope por una o dos.

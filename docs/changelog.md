@@ -6,6 +6,12 @@ El historial anterior es privado y no se reconstruye aquí.
 ## 2026-12-01
 
 ### Correcciones
+- **Reconciliación programada:** con mcp-ai a cero, un análisis atascado esperaba a la siguiente
+  subida. Ahora Cloud Scheduler lanza el reconciliador cada 15 min, y mcp-ai pasa a facturarse
+  por petición. [ADR-012](adr/012-reconciliacion-programada.md). [#83](https://github.com/Admaal/PropTech/pull/83)
+- **Tope de subidas a Storage** (migración `00019`): un `member` podía subir PDFs directamente
+  al bucket sin límite. Ahora son como mucho 5 nuevos por organización y día, salvo platform
+  admins. [ADR-011](adr/011-invariantes-de-subida-en-la-base-de-datos.md). [#82](https://github.com/Admaal/PropTech/pull/82)
 - **Recuperación de análisis en mcp-ai:** 20 análisis fallidos sin reintento dejaban al
   reconciliador sin ver los pendientes nuevos; un análisis interrumpido en su tercer intento se
   quedaba en `processing` para siempre y ahora acaba en `failed`; y la llamada a Gemini tiene un
