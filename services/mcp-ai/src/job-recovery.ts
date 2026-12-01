@@ -9,6 +9,9 @@ const ClaimedAnalysisJobRowSchema = z.object({
   attempt_count: z.number().int().positive(),
 });
 
+// El mismo tope que aplica claim_analysis_job en la base de datos.
+export const MAX_ATTEMPTS = 3;
+
 export interface ClaimedAnalysisJob {
   analysisId: string;
   documentId: string;
@@ -73,6 +76,28 @@ async function renewLease(
   }
 }
 
+// Un worker que muere en su último intento deja la fila en processing y nadie
+// puede volver a reclamarla: se cierra aquí cuando vence el lease.
+export async function failExhaustedJobs(supabase: SupabaseClient): Promise<void> {
+  const now = new Date().toISOString();
+  const { error } = await supabase
+    .from("document_analyses")
+    .update({
+      status: "failed",
+      error_message: `El análisis se interrumpió y agotó sus ${MAX_ATTEMPTS} intentos`,
+      completed_at: now,
+      lease_until: null,
+      next_retry_at: null,
+    })
+    .eq("status", "processing")
+    .gte("attempt_count", MAX_ATTEMPTS)
+    .or(`lease_until.is.null,lease_until.lt.${now}`);
+
+  if (error) {
+    throw new Error(`No se pudieron cerrar los análisis agotados: ${error.message}`);
+  }
+}
+
 export async function markAnalysisFailed(
   supabase: SupabaseClient,
   analysisId: string,
@@ -81,7 +106,7 @@ export async function markAnalysisFailed(
   durationMs?: number,
 ): Promise<void> {
   const nextRetryAt =
-    attemptCount < 3
+    attemptCount < MAX_ATTEMPTS
       ? new Date(
           Date.now() + calculateRetryDelaySeconds(attemptCount) * 1000,
         ).toISOString()

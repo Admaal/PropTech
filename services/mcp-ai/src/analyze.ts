@@ -5,7 +5,9 @@ import { z, ZodError } from "zod";
 import { createServiceClient } from "./lib/supabase.js";
 import {
   claimAnalysisJob,
+  failExhaustedJobs,
   markAnalysisFailed,
+  MAX_ATTEMPTS,
   startLeaseHeartbeat,
 } from "./job-recovery.js";
 import { parseGeminiAnalysisJson } from "./parse-analysis-response.js";
@@ -50,6 +52,10 @@ Criterios: low = ingresos estables y suficientes; medium = dudas o datos incompl
 Si el documento no es legible, risk_level "high" y explica en anomalies.`;
 }
 
+// Sin esto el SDK no corta nunca en cliente y el heartbeat mantiene el lease vivo.
+// Cabe en los 600 s de Cloud Run y del ack_deadline, incluso tras dos esperas por 429.
+const GEMINI_TIMEOUT_MS = 120_000;
+
 // Modelos y clave llegan validados desde parseMcpConfig (runtime-config.ts).
 export interface GeminiSettings {
   apiKey: string;
@@ -73,10 +79,24 @@ export async function reconcileAnalysisJobs(
   gemini: GeminiSettings,
 ): Promise<void> {
   const supabase = createServiceClient();
+  try {
+    await failExhaustedJobs(supabase);
+  } catch {
+    console.error("[mcp-ai] No se pudieron cerrar los análisis agotados");
+  }
+
+  // Las mismas condiciones que claim_analysis_job, aplicadas antes del límite:
+  // lo que no se puede reclamar no debe ocupar sitio entre los candidatos.
+  const now = new Date().toISOString();
   const { data, error } = await supabase
     .from("document_analyses")
     .select("id, document_id, organization_id, documents(storage_path)")
-    .in("status", ["pending", "processing", "failed"])
+    .lt("attempt_count", MAX_ATTEMPTS)
+    .or(
+      "status.eq.pending," +
+        `and(status.eq.failed,or(next_retry_at.is.null,next_retry_at.lte.${now})),` +
+        `and(status.eq.processing,or(lease_until.is.null,lease_until.lt.${now}))`,
+    )
     .order("created_at", { ascending: true })
     .limit(20);
 
@@ -139,6 +159,11 @@ function parseRetrySeconds(err: unknown): number {
   return match ? Math.ceil(Number(match[1])) + 1 : 50;
 }
 
+// El SDK aborta la petición al vencer httpOptions.timeout.
+function isTimeoutError(err: unknown): boolean {
+  return err instanceof Error && err.name === "AbortError";
+}
+
 function friendlyError(err: unknown): string {
   if (err instanceof ZodError) {
     const summary = err.issues
@@ -146,6 +171,9 @@ function friendlyError(err: unknown): string {
       .map((i) => `${i.path.join(".") || "raíz"}: ${i.message}`)
       .join("; ");
     return `Respuesta IA inválida (${summary})`;
+  }
+  if (isTimeoutError(err)) {
+    return "La IA tardó demasiado en responder";
   }
   const msg = err instanceof Error ? err.message : String(err);
   if (isQuotaError(err)) {
@@ -175,7 +203,10 @@ async function generateWithModels(
   base64: string,
   ctx: LogFields,
 ): Promise<GenerateContentResponse> {
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { timeout: GEMINI_TIMEOUT_MS },
+  });
   let lastError: Error | null = null;
 
   for (const modelName of models) {

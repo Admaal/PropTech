@@ -5,6 +5,13 @@ El historial anterior es privado y no se reconstruye aquí.
 
 ## 2026-12-01
 
+### Correcciones
+- **Recuperación de análisis en mcp-ai:** 20 análisis fallidos sin reintento dejaban al
+  reconciliador sin ver los pendientes nuevos; un análisis interrumpido en su tercer intento se
+  quedaba en `processing` para siempre y ahora acaba en `failed`; y la llamada a Gemini tiene un
+  límite de 120 s, tras el cual se reintenta.
+  [ADR-005](adr/005-recuperacion-de-jobs-ia-con-leases.md). [#80](https://github.com/Admaal/PropTech/pull/80)
+
 ### Dependencias
 - **`cross-spawn` 7.1.0**, forzado con un override: la auditoría del CI fallaba por
   [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) (inyección de comandos
