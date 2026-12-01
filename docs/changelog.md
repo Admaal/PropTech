@@ -6,6 +6,9 @@ El historial anterior es privado y no se reconstruye aquí.
 ## 2026-12-01
 
 ### Correcciones
+- **Tope de subidas a Storage** (migración `00019`): un `member` podía subir PDFs directamente
+  al bucket sin límite. Ahora son como mucho 5 nuevos por organización y día, salvo platform
+  admins. [ADR-011](adr/011-invariantes-de-subida-en-la-base-de-datos.md).
 - **Recuperación de análisis en mcp-ai:** 20 análisis fallidos sin reintento dejaban al
   reconciliador sin ver los pendientes nuevos; un análisis interrumpido en su tercer intento se
   quedaba en `processing` para siempre y ahora acaba en `failed`; y la llamada a Gemini tiene un
