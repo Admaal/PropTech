@@ -15,7 +15,13 @@ mismo análisis. Una cola gestionada no forma parte del alcance de este portfoli
 - El worker renueva el lease durante la llamada a Gemini y permite como máximo
   tres intentos con backoff acotado.
 - Un reconciliador periódico vuelve a intentar jobs pendientes, fallidos
-  reintentables o abandonados.
+  reintentables o abandonados. Filtra en la consulta, antes del límite de 20, con las
+  mismas condiciones que el claim: lo que no se puede reclamar no ocupa sitio.
+- Antes de buscar candidatos, el reconciliador pasa a `failed`, con mensaje y sin
+  reintento, los `processing` que agotaron los tres intentos y tienen el lease vencido.
+- Cada llamada a Gemini tiene un límite de 120 s. Al vencer, el intento falla sin
+  probar otro modelo y queda reintentable. Sin límite, el heartbeat mantendría vivo el
+  lease de una llamada colgada.
 - Solo se persiste una respuesta que pasa los schemas Zod existentes.
 
 ## Alternativas consideradas
@@ -36,5 +42,12 @@ mismo análisis. Una cola gestionada no forma parte del alcance de este portfoli
   migración reversible.
 - Un lease expirado representa una recuperación de un worker probablemente caído;
   el heartbeat reduce el riesgo de reclamar un proceso vivo.
-- Los tests unitarios cubren claim exclusivo, backoff y marcado recuperable; el
-  contrato de migración verifica también la función de renovación del lease.
+- Los tests unitarios cubren claim exclusivo, backoff, marcado recuperable, selección
+  de candidatos, cierre de agotados y límite de Gemini; el contrato de migración
+  verifica también la función de renovación del lease.
+- El filtro del reconciliador y el tope de tres intentos repiten en mcp-ai las
+  condiciones de `claim_analysis_job`: si cambian en SQL, hay que cambiarlas también.
+- El cierre de agotados compara el lease con el reloj de mcp-ai. Con un lease de 300 s
+  renovado cada 30 s, un desfase de segundos no cierra un worker vivo.
+- El reconciliador solo corre mientras hay una instancia de mcp-ai
+  (`min_instance_count = 0`): un análisis abandonado puede esperar al siguiente arranque.

@@ -66,8 +66,10 @@ Arquitectura en capas ligera — no hexagonal completa:
    límite superior enviado por el cliente
 3. Server dispara `POST /analyze` a mcp-ai (fire-and-forget)
 4. mcp-ai reclama el análisis con un lease; jobs abandonados se recuperan y no se
-   procesan concurrentemente
-5. mcp-ai descarga PDF, llama Gemini, valida Zod, actualiza Supabase
+   procesan concurrentemente. Un reconciliador (al arrancar y cada 60 s) reintenta solo
+   lo reclamable y cierra como `failed` lo que agotó sus tres intentos
+5. mcp-ai descarga PDF, llama Gemini (máximo 120 s por llamada), valida Zod, actualiza
+   Supabase
 6. Frontend hace polling a `GET /analyses/:id` cada 2s
 
 ## Mapa (Leaflet)
