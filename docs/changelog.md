@@ -10,7 +10,7 @@ El historial anterior es privado y no se reconstruye aquí.
   reconciliador sin ver los pendientes nuevos; un análisis interrumpido en su tercer intento se
   quedaba en `processing` para siempre y ahora acaba en `failed`; y la llamada a Gemini tiene un
   límite de 120 s, tras el cual se reintenta.
-  [ADR-005](adr/005-recuperacion-de-jobs-ia-con-leases.md).
+  [ADR-005](adr/005-recuperacion-de-jobs-ia-con-leases.md). [#80](https://github.com/Admaal/PropTech/pull/80)
 
 ### Dependencias
 - **`cross-spawn` 7.1.0**, forzado con un override: la auditoría del CI fallaba por
