@@ -15,8 +15,26 @@ En [Supabase Dashboard](https://supabase.com/dashboard) → Authentication → P
 1. **Desactivar** "Enable sign ups" (solo login con cuentas demo)
 2. Site URL: `https://tu-app.vercel.app`
 3. Redirect URLs: `https://tu-app.vercel.app/**` y `https://*.vercel.app/**` (previews)
+4. **Activar** "Require current password when changing password"
+   ([guía](https://supabase.com/docs/guides/auth/password-security)): la demo entra desde el
+   servidor y el visitante no conoce la contraseña.
 
-Crea las cuentas demo con `node scripts/setup-demo-users.mjs` (requiere `.env` local).
+Crea las cuentas demo con `node scripts/setup-demo-users.mjs` (requiere `.env` local). Vincúlalas
+con una copia de `supabase/scripts/link-demo-users.sql.example` y ejecuta
+`supabase/scripts/harden-demo-users.sql`: quedan como `member` de su organización del seed.
+
+### Aplicar la migración 00017 en un proyecto con datos
+
+En el SQL Editor, con el código ya fusionado y en este orden:
+
+1. Consulta previa (está en la cabecera de la migración). Debe devolver 0 filas.
+2. `supabase/migrations/00017_upload_hardening.sql`
+3. `supabase/scripts/harden-demo-users.sql`
+4. `supabase/scripts/verify-00017.sql`: todas las filas con `ok = true`.
+5. Subir un PDF en la demo y confirmar que el análisis termina.
+
+Para volver atrás: `supabase/rollback/00017-rollback.sql` (reabre los agujeros que cierra
+[ADR-011](adr/011-invariantes-de-subida-en-la-base-de-datos.md)).
 
 ## 2. Alertas de coste (manual)
 

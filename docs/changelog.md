@@ -3,6 +3,18 @@
 Cambios desde que el repositorio es público. Cada entrada enlaza a su pull request.
 El historial anterior es privado y no se reconstruye aquí.
 
+## 2026-11-30
+
+### Correcciones
+- **Reglas de subida en la base de datos** (migración `00017`): con un login se podía saltar la
+  cuota de análisis y apuntar `storage_path` a ficheros ajenos hablando con Supabase directamente.
+  Además, crear inmuebles y candidatos pasa a requerir admin, las cuentas demo son `member` y quien
+  sube un PDF puede retirarlo si no se llegó a registrar.
+  [ADR-011](adr/011-invariantes-de-subida-en-la-base-de-datos.md). [#78](https://github.com/Admaal/PropTech/pull/78)
+
+### Infraestructura y operación
+- **Tests contra un Postgres desechable** (`pnpm test:db` y job `database` en el CI). [#78](https://github.com/Admaal/PropTech/pull/78)
+
 ## 2026-11-15
 
 ### Correcciones

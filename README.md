@@ -50,6 +50,7 @@ docs/             → Guías de despliegue
 | Idempotencia y cuota atómica en la base de datos | Sin carreras de cuota ni duplicados al reintentar | Contar en JS antes de insertar; `POST` sin clave | [004](docs/adr/004-idempotencia-y-cuota-atomica-de-uploads.md) |
 | Claim con leases para jobs de IA | Un job caído se recupera sin bloquear el análisis para siempre | Dejar `processing` sin recuperación; llamar a Gemini en cada entrega | [005](docs/adr/005-recuperacion-de-jobs-ia-con-leases.md) |
 | Permisos destructivos solo para admins | Borrar documentos y análisis es irreversible | Confiar en la interfaz; delete para todos los miembros | [006](docs/adr/006-permisos-destructivos-para-admins.md) |
+| Reglas de subida en las tablas | Cualquier JWT puede hablar con Supabase sin pasar por la API | Confiar en la API y la RPC; escribir con `service_role` | [011](docs/adr/011-invariantes-de-subida-en-la-base-de-datos.md) |
 | Capas ligeras en lugar de hexagonal completa | Menos interfaces para un MVP; se añadirán cuando haya un segundo adaptador | Hexagonal pura | [007](docs/adr/007-layered-over-hexagonal.md) |
 | Transporte del análisis por Pub/Sub con DLQ | Un fallo de infraestructura se reintenta y, si persiste, llega a una cola visible con alerta | Mantener HTTP con reintentos propios; Cloud Tasks; Redis/BullMQ | [008](docs/adr/008-transporte-analisis-pubsub.md) |
 | Estado de Terraform en un bucket de GCS privado y versionado | No depende de una máquina y permite recuperar versiones anteriores | Estado local; estado en el repo; Terraform Cloud | [009](docs/adr/009-estado-remoto-terraform-gcs.md) |
@@ -113,6 +114,8 @@ Modelos Gemini vigentes: consulta [Google AI Studio](https://aistudio.google.com
 | `demo-a@test.com` | Inmobiliaria Centro | 12 |
 | `demo-b@test.com` | Gestión Norte | 8 |
 
+Las dos cuentas tienen rol `member`: consultan y suben PDFs, pero no crean ni borran inmuebles.
+
 La contraseña demo se configura en el **servidor** (`DEMO_USER_PASSWORD` en Vercel o `.env.local` de web) y **no debe subirse al repositorio** ni exponerse con `NEXT_PUBLIC_*`.
 
 El login muestra botones de acceso rápido para Demo A y Demo B. El registro no está disponible (Supabase sign-ups deshabilitado).
@@ -138,7 +141,7 @@ El login muestra botones de acceso rápido para Demo A y Demo B. El registro no 
 
 ### Checklist antes de publicar
 
-1. Supabase Auth → desactivar sign ups
+1. Supabase Auth → desactivar sign ups y exigir la contraseña actual para cambiarla
 2. Gemini → tope diario de peticiones por modelo (`gemini_daily_request_cap` en Terraform)
 3. GCP Billing → presupuesto de 1 €/mes con alertas (Terraform)
 4. `DAILY_ANALYSIS_QUOTA=3` en Cloud Run (Terraform)
@@ -161,6 +164,7 @@ El puerto mcp-ai queda ligado a loopback en Compose y no se publica en la red lo
 pnpm scan:secrets                  # árbol, .env locales e historial, sin valores
 pnpm check:docs                    # enlaces Markdown locales
 pnpm test:contracts                # RLS, migraciones, IAM y rollback
+pnpm test:db                       # RLS, cuota y 00017 en un Postgres desechable (Docker)
 pnpm test                          # suites unitarias de todos los paquetes
 pnpm --filter @proptech/shared test   # schemas Zod
 pnpm --filter @proptech/mcp-ai test   # validación respuesta Gemini
@@ -175,7 +179,7 @@ Para ejecutar la integración Supabase, define `RUN_SUPABASE_INTEGRATION=true` y
 con la misma contraseña demo (se puede sobrescribir con `MEMBER_USER_*`).
 
 Incluye aislamiento RLS entre `demo-a` y `demo-b`, permisos negativos de `member`,
-validación de PDF/cuotas, idempotencia y cuota atómica de uploads, recuperación de
+validación de PDF/cuotas, idempotencia y cuota atómica de uploads (`pnpm test:db`), recuperación de
 jobs IA, schemas compartidos, parsing de salida Gemini y E2E Playwright:
 
 | Comando | Qué valida | Cuándo |
@@ -194,6 +198,7 @@ pnpm install --frozen-lockfile
 pnpm scan:secrets
 pnpm check:docs
 pnpm test:contracts
+pnpm test:db
 pnpm audit --audit-level high
 pnpm lint
 pnpm typecheck
@@ -241,7 +246,7 @@ Ver [SECURITY.md](SECURITY.md) para reportar vulnerabilidades y buenas práctica
 - **Backend:** Cloud Run — [infra/terraform/README.md](infra/terraform/README.md)
 - **Frontend:** Vercel — [docs/demo-deploy.md](docs/demo-deploy.md)
 
-Script usuarios demo: crear cuentas `demo-a@test.com` / `demo-b@test.com` en Supabase Auth con la misma contraseña que `DEMO_USER_PASSWORD` y ejecutar el seed SQL (`supabase/seed.sql`, idempotente: se puede repetir sin duplicar datos).
+Script usuarios demo: crear cuentas `demo-a@test.com` / `demo-b@test.com` en Supabase Auth con la misma contraseña que `DEMO_USER_PASSWORD` y ejecutar el seed SQL (`supabase/seed.sql`, idempotente: se puede repetir sin duplicar datos). Después vincúlalas con una copia de `supabase/scripts/link-demo-users.sql.example` y ejecuta `supabase/scripts/harden-demo-users.sql`.
 
 ## Funcionalidades MVP
 

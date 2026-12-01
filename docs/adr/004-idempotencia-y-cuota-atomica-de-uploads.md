@@ -1,5 +1,8 @@
 # ADR-004: Idempotencia y cuota atómica de uploads
 
+> Ampliado por [ADR-011](011-invariantes-de-subida-en-la-base-de-datos.md): la cuota la impone un
+> trigger y sus tests de concurrencia corren con `pnpm test:db`.
+
 ## Contexto
 
 Un upload combina una escritura en Supabase Storage con la creación de metadata y
