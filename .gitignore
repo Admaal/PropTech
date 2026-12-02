@@ -68,3 +68,6 @@ DESIGN.md
 # Supabase CLI local
 supabase/.temp/
 supabase/.branches/
+
+# Configuración local de agentes
+.claude/
