@@ -3,6 +3,12 @@
 Cambios desde que el repositorio es público. Cada entrada enlaza a su pull request.
 El historial anterior es privado y no se reconstruye aquí.
 
+## 2026-12-02
+
+### Mantenimiento
+- **`.claude/` fuera del repositorio:** la configuración local de agentes deja de versionarse.
+  [#87](https://github.com/Admaal/PropTech/pull/87)
+
 ## 2026-12-01
 
 ### Mantenimiento
