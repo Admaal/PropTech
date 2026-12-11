@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { Icon } from "@/components/icons";
 
 type Theme = "light" | "dark";
 
@@ -63,7 +64,7 @@ export function ThemeToggle() {
       <button
         type="button"
         aria-label="Cambiar tema"
-        className="h-9 w-9 rounded-lg border border-border bg-card"
+        className="btn btn--icon"
       />
     );
   }
@@ -74,11 +75,11 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => setThemePreference(next)}
-      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-sm transition-colors hover:bg-muted"
+      className="btn btn--icon"
       aria-label={theme === "dark" ? "Modo claro" : "Modo oscuro"}
       title={theme === "dark" ? "Modo claro" : "Modo oscuro"}
     >
-      {theme === "dark" ? "☀" : "☾"}
+      <Icon name={theme === "dark" ? "sun" : "moon"} />
     </button>
   );
 }

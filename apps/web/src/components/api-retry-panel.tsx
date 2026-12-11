@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { pingApiHealth } from "@/lib/api-health";
+import { btnSecondaryClasses } from "@/lib/ui-styles";
 
 interface ApiRetryPanelProps {
   message?: string;
@@ -35,21 +36,21 @@ export function ApiRetryPanel({
   }, [retry]);
 
   return (
-    <div className="rounded-lg border border-border bg-card p-6 text-sm">
+    <div className="notice">
       <div className="flex items-start gap-3">
         {attempting && (
           <span
-            className="mt-0.5 inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent"
+            className="mt-0.5 inline-block h-4 w-4 shrink-0 border-2 border-accent border-t-transparent motion-safe:animate-spin"
             aria-hidden
           />
         )}
         <div className="space-y-2">
-          <p className="font-medium">
+          <p className="font-extrabold">
             {offline
               ? "No pudimos cargar los datos de la demo"
               : message}
           </p>
-          <p className="text-muted-foreground">
+          <p className="text-muted">
             {offline
               ? "El servidor puede estar despertando. Reintenta en unos segundos."
               : "Esto es normal tras unos minutos sin uso."}
@@ -58,7 +59,7 @@ export function ApiRetryPanel({
             <button
               type="button"
               onClick={() => void retry()}
-              className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium hover:bg-muted"
+              className={btnSecondaryClasses}
             >
               Reintentar
             </button>

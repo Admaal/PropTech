@@ -13,7 +13,7 @@ export default async function AppLayout({
   return (
     <div className="min-h-screen">
       <AppHeader showAdminLink={showAdminLink} />
-      <main className="mx-auto max-w-300 px-6 py-10">{children}</main>
+      <main id="contenido" className="wrap py-10">{children}</main>
     </div>
   );
 }

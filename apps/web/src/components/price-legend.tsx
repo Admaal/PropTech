@@ -1,34 +1,21 @@
-import {
-  priceTierLabels,
-  priceTierMarkerColor,
-  type PriceTier,
-} from "@/lib/price-tier";
+import { priceTierLabels, type PriceTier } from "@/lib/price-tier";
 
 const tiers: PriceTier[] = ["budget", "mid", "premium"];
 
-interface PriceLegendProps {
-  compact?: boolean;
-}
-
-export function PriceLegend({ compact }: PriceLegendProps) {
+/** Muestra de tono de cada tramo; el precio exacto va en el marcador. */
+export function PriceLegend() {
   return (
-    <div
-      className={`flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground ${compact ? "" : "px-4 py-2"}`}
-    >
+    <ul className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
       {tiers.map((tier) => (
-        <span key={tier} className="inline-flex items-center gap-1.5">
+        <li key={tier} className="inline-flex items-center gap-2">
           <span
-            className="inline-block h-2.5 w-2.5 rounded-full"
-            style={{ background: priceTierMarkerColor[tier] }}
+            className="price-plate price-plate--key"
+            data-tier={tier}
+            aria-hidden="true"
           />
-          <span>{priceTierLabels[tier]}</span>
-        </span>
+          {priceTierLabels[tier]}
+        </li>
       ))}
-      {!compact && (
-        <span className="text-muted-foreground/80">
-          · color del marcador según alquiler mensual
-        </span>
-      )}
-    </div>
+    </ul>
   );
 }

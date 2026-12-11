@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/icons";
 
 interface PageHeaderProps {
   title: string;
@@ -18,15 +19,14 @@ export function PageHeader({
       {backHref && (
         <Link
           href={backHref}
-          className="mb-2 block text-sm text-muted-foreground hover:text-foreground"
+          className="link mb-4 inline-flex min-h-8 items-center gap-1 text-sm"
         >
-          {backLabel ?? "← Volver"}
+          <Icon name="left" />
+          {backLabel ?? "Volver"}
         </Link>
       )}
-      <h1 className="text-2xl font-medium">{title}</h1>
-      {subtitle && (
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
-      )}
+      <h1 className="max-w-none text-2xl sm:text-3xl">{title}</h1>
+      {subtitle && <p className="mt-2 text-muted">{subtitle}</p>}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import {
   deleteAdminAnalysis,
   deleteAdminProperty,
 } from "@/lib/api";
-import { alertErrorClasses } from "@/lib/ui-styles";
+import { alertErrorClasses, btnDangerClasses } from "@/lib/ui-styles";
 
 interface Organization {
   id: string;
@@ -206,16 +206,16 @@ export function AdminPanel() {
   }
 
   return (
-    <div className="space-y-8">
-      <div>
-        <label htmlFor="org" className="mb-2 block text-sm font-medium">
+    <div className="space-y-12">
+      <div className="max-w-md">
+        <label htmlFor="org" className="field-label">
           Organización
         </label>
         <select
           id="org"
           value={orgId}
           onChange={(e) => setOrgId(e.target.value)}
-          className="w-full max-w-md rounded-lg border border-border bg-card px-4 py-2 text-sm"
+          className="field"
         >
           {orgs.map((o) => (
             <option key={o.id} value={o.id}>
@@ -226,70 +226,88 @@ export function AdminPanel() {
       </div>
 
       {error && (
-        <p className={`rounded-lg border px-4 py-3 text-sm ${alertErrorClasses}`}>
+        <p className={alertErrorClasses} role="alert">
           {error}
         </p>
       )}
 
       <section>
-        <h2 className="mb-4 text-lg font-medium">Inmuebles</h2>
+        <h2 className="mb-4 text-lg tracking-normal">Inmuebles</h2>
         {properties.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Sin inmuebles.</p>
+          <p className="text-sm text-muted">Sin inmuebles.</p>
         ) : (
-          <ul className="space-y-2">
-            {properties.map((p) => (
-              <li
-                key={p.id}
-                className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-3 text-sm"
-              >
-                <div>
-                  <p className="font-medium">{p.title}</p>
-                  <p className="text-muted-foreground">
+          <table className="sheet">
+            <thead>
+              <tr>
+                <th scope="col">Inmueble</th>
+                <th scope="col">Dirección</th>
+                <th scope="col">
+                  <span className="sr-only">Acciones</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {properties.map((p) => (
+                <tr key={p.id}>
+                  <td className="font-extrabold">{p.title}</td>
+                  <td data-label="Dirección">
                     {p.address}, {p.city}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={busy === p.id}
-                  onClick={() => void deleteProperty(p.id)}
-                  className="shrink-0 rounded-lg border border-destructive-line px-3 py-1.5 text-xs text-destructive-ink hover:bg-destructive-soft"
-                >
-                  Eliminar
-                </button>
-              </li>
-            ))}
-          </ul>
+                  </td>
+                  <td className="num">
+                    <button
+                      type="button"
+                      disabled={busy === p.id}
+                      onClick={() => void deleteProperty(p.id)}
+                      className={btnDangerClasses}
+                    >
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
       </section>
 
       <section>
-        <h2 className="mb-4 text-lg font-medium">Historial de análisis</h2>
+        <h2 className="mb-4 text-lg tracking-normal">Historial de análisis</h2>
         {analyses.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Sin análisis.</p>
+          <p className="text-sm text-muted">Sin análisis.</p>
         ) : (
-          <ul className="space-y-2">
-            {analyses.map((a) => (
-              <li
-                key={a.id}
-                className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-3 text-sm"
-              >
-                <div>
-                  <p className="font-medium">{a.filename ?? "PDF"}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {new Date(a.created_at).toLocaleString("es-ES")} · {a.status}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={busy === a.id}
-                  onClick={() => void deleteAnalysis(a)}
-                  className="shrink-0 rounded-lg border border-destructive-line px-3 py-1.5 text-xs text-destructive-ink hover:bg-destructive-soft"
-                >
-                  Eliminar
-                </button>
-              </li>
-            ))}
-          </ul>
+          <table className="sheet">
+            <thead>
+              <tr>
+                <th scope="col">Documento</th>
+                <th scope="col">Fecha</th>
+                <th scope="col">Estado</th>
+                <th scope="col">
+                  <span className="sr-only">Acciones</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {analyses.map((a) => (
+                <tr key={a.id}>
+                  <td className="font-extrabold">{a.filename ?? "PDF"}</td>
+                  <td data-label="Fecha">
+                    {new Date(a.created_at).toLocaleString("es-ES")}
+                  </td>
+                  <td data-label="Estado">{a.status}</td>
+                  <td className="num">
+                    <button
+                      type="button"
+                      disabled={busy === a.id}
+                      onClick={() => void deleteAnalysis(a)}
+                      className={btnDangerClasses}
+                    >
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
       </section>
     </div>

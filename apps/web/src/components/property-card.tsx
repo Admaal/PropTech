@@ -9,69 +9,69 @@ interface PropertyCardProps {
   property: PropertyListItem;
 }
 
+const photoClasses = "h-20 w-24 object-cover sm:h-24 sm:w-36";
+
+/** Una fila del tablero: foto, inmueble, alquiler y última evaluación. */
 export function PropertyCard({ property }: PropertyCardProps) {
   const photo = property.image_urls[0];
 
   return (
-    <Link href={`/properties/${property.id}`} className="block h-full">
-      <article className="flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:bg-muted/30">
-        {photo &&
-          (isUnsplashImageUrl(photo) ? (
-            <Image
-              src={optimizeImageUrl(photo, 640)}
-              alt=""
-              width={640}
-              height={400}
-              sizes="(max-width: 768px) 100vw, 33vw"
-              quality={75}
-              loading="lazy"
-              className="aspect-16/10 w-full object-cover"
-            />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={photo}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="aspect-16/10 w-full object-cover"
-            />
-          ))}
-        <div className="flex flex-1 flex-col p-6">
-          <div className="mb-3 flex items-start justify-between gap-4">
-            <h3 className="text-lg font-medium text-card-foreground">
-              {property.title}
-            </h3>
-            {property.latest_analysis ? (
-              <LatestAnalysisBadge analysis={property.latest_analysis} />
-            ) : (
-              <span className="shrink-0 text-xs text-muted-foreground">
-                Sin evaluar
-              </span>
-            )}
-          </div>
-          <p className="mb-1 text-sm text-muted-foreground">
-            {property.address}
-          </p>
-          <p className="mb-4 text-sm text-muted-foreground">{property.city}</p>
-          <dl className="mt-auto grid grid-cols-3 gap-4 text-sm">
-            <div>
-              <dt className="text-muted-foreground">Precio</dt>
-              <dd className="font-medium whitespace-nowrap">
-                {formatMonthlyPrice(property.price_monthly)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Superficie</dt>
-              <dd className="font-medium">{property.sqm} m²</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Habitaciones</dt>
-              <dd className="font-medium">{property.bedrooms}</dd>
-            </div>
-          </dl>
-        </div>
-      </article>
+    <Link
+      href={`/properties/${property.id}`}
+      className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 px-4 py-3 no-underline hover:bg-board-2 focus-visible:-outline-offset-2 active:bg-board-rule sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:gap-x-6"
+    >
+      {photo ? (
+        isUnsplashImageUrl(photo) ? (
+          <Image
+            src={optimizeImageUrl(photo, 384)}
+            alt=""
+            width={288}
+            height={192}
+            sizes="144px"
+            quality={75}
+            loading="lazy"
+            className={photoClasses}
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={photo}
+            alt=""
+            width={288}
+            height={192}
+            loading="lazy"
+            decoding="async"
+            className={photoClasses}
+          />
+        )
+      ) : (
+        <span className={`${photoClasses} bg-board-2`} aria-hidden="true" />
+      )}
+      <div className="min-w-0">
+        <h2 className="max-w-none text-md leading-snug tracking-normal">
+          {property.title}
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          {property.address}, {property.city}
+        </p>
+        <p className="mt-2 flex flex-wrap gap-x-4 text-sm">
+          <span>{property.sqm}&nbsp;m²</span>
+          <span>
+            {property.bedrooms}&nbsp;
+            {property.bedrooms === 1 ? "habitación" : "habitaciones"}
+          </span>
+        </p>
+      </div>
+      <div className="col-start-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 sm:col-start-3 sm:flex-col sm:items-end">
+        <span className="text-lg font-extrabold whitespace-nowrap text-accent-2">
+          {formatMonthlyPrice(property.price_monthly)}
+        </span>
+        {property.latest_analysis ? (
+          <LatestAnalysisBadge analysis={property.latest_analysis} />
+        ) : (
+          <span className="text-sm text-muted">Sin evaluar</span>
+        )}
+      </div>
     </Link>
   );
 }

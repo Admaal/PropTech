@@ -61,7 +61,7 @@ export function PropertyDocumentsSection({
   }, []);
 
   return (
-    <>
+    <div className="space-y-8">
       <DocumentDropzone
         propertyId={propertyId}
         onUploaded={handleUploaded}
@@ -69,9 +69,7 @@ export function PropertyDocumentsSection({
       />
 
       {notice && (
-        <p
-          className={`rounded-lg border px-4 py-3 text-sm ${noticeClasses[notice.variant]}`}
-        >
+        <p role="status" className={noticeClasses[notice.variant]}>
           {notice.text}
         </p>
       )}
@@ -84,6 +82,6 @@ export function PropertyDocumentsSection({
         onActiveAnalysisComplete={handleAnalysisComplete}
         onActiveAnalysisFailed={handleAnalysisFailed}
       />
-    </>
+    </div>
   );
 }

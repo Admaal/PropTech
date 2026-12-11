@@ -2,6 +2,7 @@ import { fetchAnalyses } from "@/lib/api";
 import { requireAuth } from "@/lib/auth-server";
 import { PageHeader } from "@/components/page-header";
 import { AnalysesList } from "@/components/analyses-list";
+import { alertErrorClasses } from "@/lib/ui-styles";
 
 export default async function AnalysesPage() {
   const { accessToken } = await requireAuth();
@@ -21,10 +22,10 @@ export default async function AnalysesPage() {
         title="Historial de análisis"
         subtitle="Documentos procesados por IA (Gemini vía MCP)"
         backHref="/dashboard"
-        backLabel="← Volver a propiedades"
+        backLabel="Volver a propiedades"
       />
       {error ? (
-        <div className="rounded-lg border border-red-300 bg-red-50 p-6 text-sm text-red-800">
+        <div className={alertErrorClasses} role="alert">
           {error}
         </div>
       ) : (
