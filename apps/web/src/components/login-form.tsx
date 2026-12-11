@@ -4,6 +4,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { DEMO_ACCOUNTS, DEMO_DAILY_ANALYSIS_LIMIT } from "@/lib/demo-mode";
+import { Icon } from "@/components/icons";
+import {
+  alertErrorClasses,
+  alertWarningClasses,
+  btnPrimaryClasses,
+} from "@/lib/ui-styles";
+
+const spinnerClasses =
+  "inline-block h-4 w-4 shrink-0 border-2 border-current border-t-transparent motion-safe:animate-spin";
 
 interface LoginFormProps {
   demoEnabled: boolean;
@@ -90,77 +99,79 @@ export function LoginForm({ demoEnabled, apiReady = true }: LoginFormProps) {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3 rounded-lg border border-border bg-card p-4">
-        <p className="text-sm text-muted-foreground">
-          Demo pública · máx. {DEMO_DAILY_ANALYSIS_LIMIT} análisis IA/día por
-          organización
-        </p>
-        <div className="grid gap-2">
-          {DEMO_ACCOUNTS.map((account) => (
-            <button
-              key={account.id}
-              type="button"
-              disabled={loading || !demoEnabled || !apiReady}
-              aria-label={account.label}
-              aria-busy={loadingEmail === account.email}
-              onClick={() => void handleDemoLogin(account.email)}
-              className="rounded-lg border border-border bg-background px-4 py-3 text-left text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
-            >
-              {loadingEmail === account.email ? (
-                <span className="inline-flex items-center gap-2">
-                  <span
-                    className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent"
-                    aria-hidden="true"
-                  />
-                  <span>Accediendo…</span>
-                </span>
-              ) : (
-                account.label
-              )}
-            </button>
-          ))}
+    <div className="space-y-8">
+      <div className="space-y-3">
+        <div className="board divide-y divide-board-rule">
+          {DEMO_ACCOUNTS.map((account) => {
+            const [accountName, agency] = account.label.split(" — ");
+            return (
+              <button
+                key={account.id}
+                type="button"
+                disabled={loading || !demoEnabled || !apiReady}
+                aria-label={account.label}
+                aria-busy={loadingEmail === account.email}
+                onClick={() => void handleDemoLogin(account.email)}
+                className="flex min-h-20 w-full items-center justify-between gap-4 px-5 py-4 text-left hover:bg-board-2 focus-visible:-outline-offset-4 active:bg-board-rule disabled:cursor-not-allowed disabled:opacity-55"
+              >
+                {loadingEmail === account.email ? (
+                  <span className="inline-flex items-center gap-3 font-extrabold">
+                    <span className={spinnerClasses} aria-hidden="true" />
+                    <span>Accediendo…</span>
+                  </span>
+                ) : (
+                  <span>
+                    <span className="block text-lg leading-tight font-extrabold">
+                      {agency}
+                    </span>
+                    <span className="mt-1 block text-sm text-muted">
+                      {accountName}
+                    </span>
+                  </span>
+                )}
+                <Icon name="right" />
+              </button>
+            );
+          })}
         </div>
+        <p className="text-sm text-muted">
+          Demo pública: máximo {DEMO_DAILY_ANALYSIS_LIMIT} análisis de IA al día
+          por organización.
+        </p>
         {!demoEnabled && (
-          <p className="text-xs text-warning-ink">
+          <p className={alertWarningClasses}>
             Configura DEMO_USER_PASSWORD en el servidor (no uses NEXT_PUBLIC_*)
           </p>
         )}
         {error && (
-          <p className="rounded-lg border border-destructive-line bg-destructive-soft px-4 py-3 text-sm text-destructive-ink">
+          <p className={alertErrorClasses} role="alert">
             {error}
           </p>
         )}
       </div>
 
-      <details className="text-sm text-muted-foreground">
-        <summary className="cursor-pointer hover:text-foreground">
+      <details className="border-t-2 border-edge pt-4">
+        <summary className="text-sm font-medium hover:text-accent active:text-ink-2">
           Iniciar sesión manualmente
         </summary>
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          {error && (
-            <p className="rounded-lg border border-destructive-line bg-destructive-soft px-4 py-3 text-sm text-destructive-ink">
-              {error}
-            </p>
-          )}
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          {error && <p className={alertErrorClasses}>{error}</p>}
           <div>
-            <label htmlFor="email" className="mb-1 block text-sm font-medium">
+            <label htmlFor="email" className="field-label">
               Email
             </label>
             <input
               id="email"
               type="email"
+              autoComplete="username"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-foreground bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary"
+              className="field"
             />
           </div>
           <div>
-            <label
-              htmlFor="password"
-              className="mb-1 block text-sm font-medium"
-            >
+            <label htmlFor="password" className="field-label">
               Contraseña
             </label>
             <input
@@ -170,23 +181,20 @@ export function LoginForm({ demoEnabled, apiReady = true }: LoginFormProps) {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-foreground bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary"
+              className="field"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
             aria-busy={loading && loadingEmail === null}
-            className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground disabled:opacity-60"
+            className={`w-full ${btnPrimaryClasses}`}
           >
             {loading && loadingEmail === null ? (
-              <span className="inline-flex items-center justify-center gap-2">
-                <span
-                  className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent"
-                  aria-hidden="true"
-                />
+              <>
+                <span className={spinnerClasses} aria-hidden="true" />
                 <span>Entrando…</span>
-              </span>
+              </>
             ) : (
               "Iniciar sesión"
             )}

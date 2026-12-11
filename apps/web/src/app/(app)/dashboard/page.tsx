@@ -23,7 +23,7 @@ export default async function DashboardPage() {
     <>
       <PageHeader
         title="Mis propiedades"
-        subtitle="Explora el mapa y filtra por precio, superficie y riesgo"
+        subtitle="Explora el mapa y filtra por precio, superficie o zona"
       />
       {error ? (
         <ApiRetryPanel />

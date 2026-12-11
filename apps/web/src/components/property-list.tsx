@@ -11,18 +11,16 @@ export function PropertyList({
   emptyMessage = "No hay propiedades que coincidan con los filtros.",
 }: PropertyListProps) {
   if (properties.length === 0) {
-    return (
-      <div className="rounded-lg border border-border bg-card p-12 text-center">
-        <p className="text-muted-foreground">{emptyMessage}</p>
-      </div>
-    );
+    return <p className="notice">{emptyMessage}</p>;
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-2 md:items-stretch">
+    <ul className="board divide-y divide-board-rule">
       {properties.map((property) => (
-        <PropertyCard key={property.id} property={property} />
+        <li key={property.id}>
+          <PropertyCard property={property} />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

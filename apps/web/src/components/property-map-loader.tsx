@@ -8,7 +8,7 @@ export const PropertyMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-[424px] animate-pulse rounded-lg border border-foreground bg-card" />
+      <div className="skeleton h-[26rem] motion-safe:animate-pulse lg:h-[min(44rem,calc(100dvh-9rem))]" />
     ),
   },
 );

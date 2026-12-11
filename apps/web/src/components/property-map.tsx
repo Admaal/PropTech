@@ -15,7 +15,7 @@ import L from "leaflet";
 import type { PropertyListItem } from "@proptech/shared";
 import { formatMonthlyPrice } from "@/lib/format";
 import { PriceLegend } from "@/components/price-legend";
-import { getPriceTier, priceTierMarkerColor } from "@/lib/price-tier";
+import { priceMarkerHtml } from "@/lib/price-marker";
 import { isUnsplashImageUrl, optimizeImageUrl } from "@/lib/optimize-image-url";
 import "leaflet/dist/leaflet.css";
 
@@ -24,12 +24,10 @@ const DEFAULT_ZOOM = 12;
 const OSM_TILES = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 
 function priceIcon(priceMonthly: number): L.DivIcon {
-  const color = priceTierMarkerColor[getPriceTier(priceMonthly)];
   return L.divIcon({
     className: "",
-    html: `<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid #202020;box-shadow:0 1px 3px rgba(0,0,0,.25)"></div>`,
-    iconSize: [14, 14],
-    iconAnchor: [7, 7],
+    html: priceMarkerHtml(priceMonthly),
+    iconSize: [0, 0],
   });
 }
 
@@ -95,25 +93,35 @@ export function PropertyMap({
     [properties],
   );
 
+  // Encuadre inicial: todos los inmuebles a la vista. Leaflet solo lo lee al montar.
+  const initialView =
+    markers.length > 0
+      ? {
+          bounds: L.latLngBounds(
+            markers.map((p) => [p.latitude!, p.longitude!]),
+          ),
+          boundsOptions: { padding: [48, 32] as [number, number], maxZoom: 15 },
+        }
+      : { center: MADRID_CENTER, zoom: DEFAULT_ZOOM };
+
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <h3 className="text-sm font-medium">Mapa</h3>
-        <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+    <section aria-label="Mapa">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
+        <h2 className="text-md leading-normal tracking-normal">Mapa</h2>
+        <label className="inline-flex items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={filterByMap}
             onChange={(e) => onFilterByMapChange(e.target.checked)}
-            className="cursor-pointer rounded border-border"
+            className="h-4 w-4 accent-accent"
           />
           Filtrar por zona visible
         </label>
       </div>
-      <div className="property-map-surface bg-[#f5f5f5]">
+      <div className="property-map-surface border-2 border-edge">
         <MapContainer
-          center={MADRID_CENTER}
-          zoom={DEFAULT_ZOOM}
-          className="h-90 w-full z-0"
+          {...initialView}
+          className="z-0 h-[26rem] w-full lg:h-[min(44rem,calc(100dvh-9rem))]"
           scrollWheelZoom={false}
         >
           <TileLayer
@@ -130,57 +138,50 @@ export function PropertyMap({
               key={property.id}
               position={[property.latitude!, property.longitude!]}
               icon={priceIcon(property.price_monthly)}
+              title={property.title}
+              riseOnHover
             >
-              <Popup>
-                <div className="min-w-55 max-w-65 text-sm text-[#202020]">
-                  {property.image_urls[0] &&
-                    (isUnsplashImageUrl(property.image_urls[0]) ? (
-                      <Image
-                        src={optimizeImageUrl(property.image_urls[0], 384)}
-                        alt={property.title}
-                        width={384}
-                        height={112}
-                        sizes="260px"
-                        quality={75}
-                        className="mb-2 h-28 w-full rounded-md object-cover"
-                      />
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={property.image_urls[0]}
-                        alt={property.title}
-                        loading="lazy"
-                        decoding="async"
-                        className="mb-2 h-28 w-full rounded-md object-cover"
-                      />
-                    ))}
-                  <p className="font-medium">{property.title}</p>
-                  {property.description && (
-                    <p className="mt-1 line-clamp-3 text-xs text-[#555]">
-                      {property.description}
-                    </p>
-                  )}
-                  <p className="mt-2 font-medium">
-                    {formatMonthlyPrice(property.price_monthly)}
-                  </p>
-                  <Link
-                    href={`/properties/${property.id}`}
-                    className="mt-2 inline-block text-[#5757f8] hover:underline"
-                  >
-                    Ver detalle
-                  </Link>
-                </div>
+              <Popup minWidth={220} maxWidth={260}>
+                {property.image_urls[0] &&
+                  (isUnsplashImageUrl(property.image_urls[0]) ? (
+                    <Image
+                      src={optimizeImageUrl(property.image_urls[0], 384)}
+                      alt={property.title}
+                      width={384}
+                      height={112}
+                      sizes="260px"
+                      quality={75}
+                      className="map-popup-photo"
+                    />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={property.image_urls[0]}
+                      alt={property.title}
+                      width={384}
+                      height={112}
+                      loading="lazy"
+                      decoding="async"
+                      className="map-popup-photo"
+                    />
+                  ))}
+                <p className="map-popup-title">{property.title}</p>
+                {property.description && (
+                  <p className="line-clamp-3">{property.description}</p>
+                )}
+                <p className="map-popup-title">
+                  {formatMonthlyPrice(property.price_monthly)}
+                </p>
+                <Link href={`/properties/${property.id}`}>Ver detalle</Link>
               </Popup>
             </Marker>
           ))}
         </MapContainer>
       </div>
-      <div className="border-t border-border">
+      <div className="mt-3 flex flex-wrap justify-between gap-x-6 gap-y-1">
         <PriceLegend />
-        <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-          {markers.length} marcadores · color según alquiler mensual
-        </p>
+        <p className="text-xs text-muted">{markers.length} marcadores</p>
       </div>
-    </div>
+    </section>
   );
 }

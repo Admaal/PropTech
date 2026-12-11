@@ -18,7 +18,7 @@ export default async function AdminPage() {
         title="Administración"
         subtitle="Gestión cross-org (platform admin)"
         backHref="/dashboard"
-        backLabel="← Volver al dashboard"
+        backLabel="Volver al dashboard"
       />
       <AdminPanel />
     </>

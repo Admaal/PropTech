@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { uploadDocument, ApiError } from "@/lib/api";
 import { createClient } from "@/lib/supabase/client";
-import { alertErrorClasses } from "@/lib/ui-styles";
+import { alertErrorClasses, btnPrimaryClasses } from "@/lib/ui-styles";
 
 interface DocumentDropzoneProps {
   propertyId: string;
@@ -80,7 +80,7 @@ export function DocumentDropzone({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -88,28 +88,30 @@ export function DocumentDropzone({
         }}
         onDragLeave={() => setState("idle")}
         onDrop={onDrop}
-        className={`rounded-lg border-2 border-dashed p-10 text-center transition-colors ${
+        className={`flex min-h-32 flex-wrap items-center justify-between gap-x-8 gap-y-4 border-2 p-6 ${
           state === "dragging"
-            ? "border-primary bg-primary/5"
-            : "border-foreground bg-card"
+            ? "border-accent bg-paper-2"
+            : "border-dashed border-edge bg-paper-3"
         }`}
       >
         {state === "uploading" ? (
-          <p className="text-sm text-muted-foreground">Subiendo PDF…</p>
+          <p className="font-extrabold">Subiendo PDF…</p>
         ) : (
           <>
-            <p className="mb-2 text-sm font-medium">
-              Arrastra un PDF aquí (nómina, contrato, informe de solvencia)
-            </p>
-            <p className="mb-4 text-xs text-muted-foreground">
-              Máximo 10 MB · Solo PDF
-            </p>
-            <label className="inline-block cursor-pointer rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
+            <div className="min-w-0 flex-1 basis-60">
+              <p className="font-extrabold">
+                Arrastra un PDF aquí (nómina, contrato, informe de solvencia)
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                Solo PDF, máximo 10&nbsp;MB
+              </p>
+            </div>
+            <label className={btnPrimaryClasses}>
               Seleccionar archivo
               <input
                 type="file"
                 accept="application/pdf"
-                className="hidden"
+                className="sr-only"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) void handleFile(file);
@@ -121,7 +123,7 @@ export function DocumentDropzone({
       </div>
 
       {localError && state === "error" && (
-        <p className={`rounded-lg border px-4 py-3 text-sm ${alertErrorClasses}`}>
+        <p className={alertErrorClasses} role="alert">
           {localError}
         </p>
       )}

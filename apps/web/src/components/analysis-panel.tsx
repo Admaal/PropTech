@@ -4,22 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { DocumentAnalysis, RiskLevel } from "@proptech/shared";
 import { fetchAnalysis } from "@/lib/api";
 import { createClient } from "@/lib/supabase/client";
-
-import { alertErrorClasses, riskBadgeClasses } from "@/lib/ui-styles";
-
-const riskLabels: Record<RiskLevel, string> = {
-  low: "Bajo",
-  medium: "Medio",
-  high: "Alto",
-};
+import { RiskTag } from "@/components/risk-tag";
+import { alertErrorClasses } from "@/lib/ui-styles";
 
 const riskBarColors: Record<RiskLevel, string> = {
   low: "bg-success",
   medium: "bg-warning",
-  high: "bg-destructive",
+  high: "bg-error",
 };
-
-const riskBadgeColors = riskBadgeClasses;
 
 interface AnalysisPanelProps {
   analysisId: string;
@@ -128,7 +120,7 @@ export function AnalysisPanel({
 
   if (error) {
     return (
-      <div className={`p-4 text-sm ${alertErrorClasses}`}>
+      <div className={alertErrorClasses} role="alert">
         {error}
       </div>
     );
@@ -136,28 +128,23 @@ export function AnalysisPanel({
 
   if (!analysis || analysis.status === "pending" || analysis.status === "processing") {
     return (
-      <div className="rounded-lg border border-border bg-card p-6">
-        <div className="mb-3 flex items-center gap-3">
-          <div className="h-4 w-4 animate-pulse rounded-full bg-primary" />
-          <p className="text-sm font-medium">
-            {analysis?.status === "processing"
-              ? "Analizando documento con IA…"
-              : "En cola de análisis…"}
-          </p>
-        </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-          <div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
+      <div>
+        <p className="font-extrabold">
+          {analysis?.status === "processing"
+            ? "Analizando documento con IA…"
+            : "En cola de análisis…"}
+        </p>
+        <div className="mt-3 h-3 w-full border border-edge" aria-hidden="true">
+          <div className="h-full w-1/3 bg-accent motion-safe:animate-pulse" />
         </div>
         {showEngineWarmup && (
-          <p className="mt-3 text-xs text-muted-foreground">
-            Preparando el motor de análisis… La primera vez puede tardar entre 1
-            y 3 minutos (arranque en frío + IA).
-            {elapsedSec > 0 && (
-              <span className="mt-1 block tabular-nums">
-                Tiempo transcurrido: {elapsedSec}s
-              </span>
-            )}
-          </p>
+          <div className="mt-3 text-sm text-muted">
+            <p>
+              Preparando el motor de análisis… La primera vez puede tardar entre
+              1 y 3 minutos (arranque en frío + IA).
+            </p>
+            {elapsedSec > 0 && <p>Tiempo transcurrido: {elapsedSec} s</p>}
+          </div>
         )}
       </div>
     );
@@ -165,8 +152,8 @@ export function AnalysisPanel({
 
   if (analysis.status === "failed") {
     return (
-      <div className={`p-4 text-sm ${alertErrorClasses}`}>
-        <p className="font-medium">El análisis ha fallado</p>
+      <div className={alertErrorClasses}>
+        <p className="font-extrabold">El análisis ha fallado</p>
         <p className="mt-1">{analysis.error_message ?? "Error desconocido"}</p>
       </div>
     );
@@ -176,58 +163,49 @@ export function AnalysisPanel({
   const risk = analysis.risk_level ?? "medium";
 
   return (
-    <div className="space-y-6 rounded-lg border border-border bg-card p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h3 className="text-lg font-medium">Resultado del análisis</h3>
-          {analysis.duration_ms != null && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              Procesado en {(analysis.duration_ms / 1000).toFixed(1)}s
-              {analysis.tokens_used != null &&
-                ` · ${analysis.tokens_used} tokens`}
-            </p>
-          )}
-        </div>
-        <span
-          className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium ${riskBadgeColors[risk]}`}
-        >
-          Riesgo {riskLabels[risk]}
-        </span>
-      </div>
-
+    <div className="space-y-8">
       <div>
-        <div className="mb-2 flex justify-between text-sm">
-          <span className="text-muted-foreground">Solvencia</span>
-          <span className="font-medium">{score}/100</span>
+        <h4 className="font-extrabold">Resultado del análisis</h4>
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          <p>
+            <span className="block text-sm text-muted">Solvencia</span>
+            <span className="text-display-s leading-none font-extrabold tracking-display">
+              {score}
+            </span>
+            <span className="text-lg text-muted">/100</span>
+          </p>
+          <span className="text-lg font-extrabold">
+            <RiskTag risk={risk} withPrefix />
+          </span>
         </div>
-        <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
+        <div className="mt-4 h-4 w-full border-2 border-edge" aria-hidden="true">
           <div
-            className={`h-full rounded-full transition-all ${riskBarColors[risk]}`}
+            className={`h-full ${riskBarColors[risk]}`}
             style={{ width: `${score}%` }}
           />
         </div>
       </div>
 
       {analysis.extracted_data && (
-        <dl className="grid grid-cols-2 gap-4 text-sm">
+        <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
           {analysis.extracted_data.monthly_income != null && (
             <div>
-              <dt className="text-muted-foreground">Ingresos mensuales</dt>
-              <dd className="font-medium">
-                {analysis.extracted_data.monthly_income.toLocaleString("es-ES")}{" "}
-                €
+              <dt className="text-muted">Ingresos mensuales</dt>
+              <dd className="text-lg font-extrabold">
+                {analysis.extracted_data.monthly_income.toLocaleString("es-ES")}
+                &nbsp;€
               </dd>
             </div>
           )}
           {analysis.extracted_data.employer && (
             <div>
-              <dt className="text-muted-foreground">Empleador</dt>
+              <dt className="text-muted">Empleador</dt>
               <dd className="font-medium">{analysis.extracted_data.employer}</dd>
             </div>
           )}
           {analysis.extracted_data.contract_type && (
             <div>
-              <dt className="text-muted-foreground">Tipo de contrato</dt>
+              <dt className="text-muted">Tipo de contrato</dt>
               <dd className="font-medium">
                 {analysis.extracted_data.contract_type}
               </dd>
@@ -239,8 +217,8 @@ export function AnalysisPanel({
       {analysis.extracted_data?.anomalies &&
         analysis.extracted_data.anomalies.length > 0 && (
           <div>
-            <p className="mb-2 text-sm font-medium">Anomalías detectadas</p>
-            <ul className="list-inside list-disc space-y-1 text-sm text-muted-foreground">
+            <p className="font-extrabold">Anomalías detectadas</p>
+            <ul className="mt-2 max-w-[65ch] list-disc space-y-1 pl-5 text-sm">
               {analysis.extracted_data.anomalies.map((a) => (
                 <li key={a}>{a}</li>
               ))}
@@ -249,12 +227,19 @@ export function AnalysisPanel({
         )}
 
       {analysis.report_markdown && (
-        <div className="border-t border-border pt-4">
-          <p className="mb-2 text-sm font-medium">Informe</p>
-          <div className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+        <div>
+          <p className="font-extrabold">Informe</p>
+          <div className="mt-2 max-w-[65ch] text-sm leading-relaxed whitespace-pre-wrap">
             {analysis.report_markdown}
           </div>
         </div>
+      )}
+
+      {analysis.duration_ms != null && (
+        <p className="text-xs text-muted">
+          Procesado en {(analysis.duration_ms / 1000).toFixed(1)} s
+          {analysis.tokens_used != null && `, ${analysis.tokens_used} tokens`}
+        </p>
       )}
     </div>
   );

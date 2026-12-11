@@ -1,11 +1,15 @@
 "use client";
 
 import Image from "next/image";
+import { Icon } from "@/components/icons";
 import { useCallback, useMemo, useState } from "react";
 import {
   isUnsplashImageUrl,
   optimizeImageUrl,
 } from "@/lib/optimize-image-url";
+
+const cellClasses =
+  "flex min-h-11 flex-1 items-center justify-center text-sm font-extrabold hover:bg-paper-2 active:bg-rule focus-visible:-outline-offset-4";
 
 interface PropertyImageCarouselProps {
   images: string[];
@@ -45,8 +49,8 @@ export function PropertyImageCarousel({
   const currentImage = visibleImages[safeIndex];
 
   return (
-    <div className="relative overflow-hidden rounded-lg border border-border bg-muted">
-      <div className="relative aspect-16/10 w-full">
+    <div className="border-2 border-edge">
+      <div className="relative aspect-16/10 w-full bg-paper-2">
         {isUnsplashImageUrl(currentImage) ? (
           <Image
             src={optimizeImageUrl(currentImage, 900)}
@@ -71,45 +75,40 @@ export function PropertyImageCarousel({
         )}
       </div>
       {hasMultiple && (
-        <>
+        <div className="flex divide-x-2 divide-edge border-t-2 border-edge">
           <button
             type="button"
             aria-label="Foto anterior"
             onClick={() =>
-              setIndex((i) =>
-                i === 0 ? visibleImages.length - 1 : i - 1,
-              )
+              setIndex((i) => (i === 0 ? visibleImages.length - 1 : i - 1))
             }
-            className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-card/90 text-sm shadow-sm hover:bg-card"
+            className={cellClasses}
           >
-            ‹
+            <Icon name="left" />
           </button>
+          {visibleImages.map((url, i) => (
+            <button
+              key={url}
+              type="button"
+              aria-label={`Ir a foto ${i + 1}`}
+              aria-current={i === safeIndex}
+              onClick={() => setIndex(i)}
+              className={`${cellClasses} aria-[current=true]:bg-ink aria-[current=true]:text-paper`}
+            >
+              {i + 1}
+            </button>
+          ))}
           <button
             type="button"
             aria-label="Foto siguiente"
             onClick={() =>
-              setIndex((i) =>
-                i === visibleImages.length - 1 ? 0 : i + 1,
-              )
+              setIndex((i) => (i === visibleImages.length - 1 ? 0 : i + 1))
             }
-            className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-card/90 text-sm shadow-sm hover:bg-card"
+            className={cellClasses}
           >
-            ›
+            <Icon name="right" />
           </button>
-          <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5">
-            {visibleImages.map((url, i) => (
-              <button
-                key={url}
-                type="button"
-                aria-label={`Ir a foto ${i + 1}`}
-                onClick={() => setIndex(i)}
-                className={`h-1.5 rounded-full transition-all ${
-                  i === safeIndex ? "w-4 bg-primary" : "w-1.5 bg-card/80"
-                }`}
-              />
-            ))}
-          </div>
-        </>
+        </div>
       )}
     </div>
   );
