@@ -3,6 +3,13 @@
 Cambios desde que el repositorio es público. Cada entrada enlaza a su pull request.
 El historial anterior es privado y no se reconstruye aquí.
 
+## 2026-12-11
+
+### Cambios
+- **Rediseño de la web:** nuevo sistema visual (Chivo Mono, bordes rectos y un solo acento), precio
+  en cada marcador del mapa, listado denso y solvencia como cifra principal de la ficha. Guía en
+  [design-system.md](design-system.md). [#93](https://github.com/Admaal/PropTech/pull/93)
+
 ## 2026-12-02
 
 ### Mantenimiento
