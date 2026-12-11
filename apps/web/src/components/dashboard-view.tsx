@@ -10,6 +10,7 @@ import {
   emptyFilters,
   type PropertyFilterValues,
 } from "@/components/property-filters";
+import { alertErrorClasses } from "@/lib/ui-styles";
 
 interface DashboardViewProps {
   accessToken: string;
@@ -89,47 +90,49 @@ export function DashboardView({
 
   return (
     <div className="space-y-8">
-      <PropertyMap
-        properties={properties}
-        onBoundsChange={handleBoundsChange}
-        filterByMap={filterByMap}
-        onFilterByMapChange={handleFilterByMapChange}
+      <PropertyFilters
+        values={filters}
+        onChange={setFilters}
+        onApply={() =>
+          load(filters, filterByMap ? bboxRef.current : undefined)
+        }
+        onReset={() => {
+          setFilters(emptyFilters);
+          setFilterByMap(false);
+          load(emptyFilters);
+        }}
+        loading={loading}
       />
 
-      <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
-        <PropertyFilters
-          values={filters}
-          onChange={setFilters}
-          onApply={() =>
-            load(filters, filterByMap ? bboxRef.current : undefined)
-          }
-          onReset={() => {
-            setFilters(emptyFilters);
-            setFilterByMap(false);
-            load(emptyFilters);
-          }}
-          loading={loading}
-        />
-        <div>
-          <p className="mb-6 text-sm text-muted-foreground">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1">
+          <PropertyMap
+            properties={properties}
+            onBoundsChange={handleBoundsChange}
+            filterByMap={filterByMap}
+            onFilterByMapChange={handleFilterByMapChange}
+          />
+        </div>
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <p className="mb-3 font-extrabold" role="status">
             {total} {total === 1 ? "inmueble" : "inmuebles"} encontrados
             {filterByMap ? " en la zona del mapa" : ""}
           </p>
           {error ? (
-            <div className="rounded-lg border border-destructive-line bg-destructive-soft p-6 text-sm text-destructive-ink">
+            <div className={alertErrorClasses} role="alert">
               {error}
             </div>
           ) : loading ? (
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="board divide-y divide-board-rule" aria-hidden="true">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-48 animate-pulse rounded-lg border border-foreground bg-card"
-                />
+                <div key={i} className="flex items-center gap-6 px-4 py-3">
+                  <div className="h-20 w-24 bg-board-2 motion-safe:animate-pulse sm:h-24 sm:w-36" />
+                  <div className="h-5 w-48 bg-board-2 motion-safe:animate-pulse" />
+                </div>
               ))}
             </div>
           ) : properties.length === 0 ? (
-            <div className="rounded-lg border border-foreground bg-card p-10 text-center text-sm text-muted-foreground">
+            <div className="notice">
               No hay inmuebles con estos filtros. Prueba a ampliar la zona del
               mapa o limpiar los filtros.
             </div>

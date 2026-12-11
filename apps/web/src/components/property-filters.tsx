@@ -24,63 +24,60 @@ export function PropertyFilters({
   loading,
 }: PropertyFiltersProps) {
   return (
-    <aside className="rounded-lg border border-border bg-card p-6">
-      <h3 className="mb-4 text-sm font-medium">Filtros</h3>
-      <div className="space-y-4">
+    <section aria-label="Filtros">
+      <div className="grid grid-cols-2 items-end gap-4 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
         <div>
-          <label className="mb-1 block text-xs text-muted-foreground">
+          <label htmlFor="filtro-precio-min" className="field-label">
             Precio mínimo (€/mes)
           </label>
           <input
+            id="filtro-precio-min"
             type="number"
+            inputMode="numeric"
             min={0}
             value={values.priceMin}
-            onChange={(e) =>
-              onChange({ ...values, priceMin: e.target.value })
-            }
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary"
+            onChange={(e) => onChange({ ...values, priceMin: e.target.value })}
+            className="field"
             placeholder="0"
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs text-muted-foreground">
+          <label htmlFor="filtro-precio-max" className="field-label">
             Precio máximo (€/mes)
           </label>
           <input
+            id="filtro-precio-max"
             type="number"
+            inputMode="numeric"
             min={0}
             value={values.priceMax}
-            onChange={(e) =>
-              onChange({ ...values, priceMax: e.target.value })
-            }
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary"
+            onChange={(e) => onChange({ ...values, priceMax: e.target.value })}
+            className="field"
             placeholder="Sin límite"
           />
         </div>
-        <div>
-          <label className="mb-1 block text-xs text-muted-foreground">
+        <div className="col-span-2 lg:col-span-1">
+          <label htmlFor="filtro-sqm-min" className="field-label">
             Superficie mínima (m²)
           </label>
           <input
+            id="filtro-sqm-min"
             type="number"
+            inputMode="numeric"
             min={0}
             value={values.sqmMin}
             onChange={(e) => onChange({ ...values, sqmMin: e.target.value })}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary"
+            className="field"
             placeholder="0"
           />
         </div>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          El <strong className="font-medium text-foreground">riesgo del
-          inquilino</strong> aparece tras subir y analizar un PDF en la ficha del
-          inmueble.
-        </p>
-        <div className="flex gap-2 pt-2">
+        <div className="col-span-2 flex gap-2 lg:col-span-1">
           <button
             type="button"
             onClick={onApply}
             disabled={loading}
-            className={`flex-1 ${btnPrimaryClasses}`}
+            aria-busy={loading}
+            className={`flex-1 lg:min-w-28 ${btnPrimaryClasses}`}
           >
             {loading ? "Buscando…" : "Aplicar"}
           </button>
@@ -94,7 +91,11 @@ export function PropertyFilters({
           </button>
         </div>
       </div>
-    </aside>
+      <p className="mt-3 text-sm text-muted">
+        El riesgo del inquilino aparece tras subir y analizar un PDF en la ficha
+        del inmueble.
+      </p>
+    </section>
   );
 }
 

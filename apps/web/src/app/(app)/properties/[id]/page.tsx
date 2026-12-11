@@ -34,74 +34,65 @@ export default async function PropertyPage({ params }: PropertyPageProps) {
         title={property.title}
         subtitle={`${property.address}, ${property.city}`}
         backHref="/dashboard"
-        backLabel="← Volver a propiedades"
+        backLabel="Volver a propiedades"
       />
-      <div className="grid gap-8 lg:grid-cols-2">
-        <section className="rounded-lg border border-border bg-card p-6">
-          <div className="mb-4 flex items-start justify-between gap-4">
-            <h2 className="text-xl font-medium">Detalle del inmueble</h2>
+      <dl className="mb-12 grid grid-cols-2 gap-0.5 border-2 border-edge bg-edge lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.5fr]">
+        <div className="board col-span-2 p-4 lg:col-span-1">
+          <dt className="text-sm text-muted">Precio</dt>
+          <dd className="mt-2 text-xl font-extrabold whitespace-nowrap text-accent-2">
+            {formatMonthlyPrice(property.price_monthly)}
+          </dd>
+        </div>
+        <div className="bg-paper-3 p-4">
+          <dt className="text-sm text-muted">Superficie</dt>
+          <dd className="mt-2 text-xl font-extrabold">{property.sqm}&nbsp;m²</dd>
+        </div>
+        <div className="bg-paper-3 p-4">
+          <dt className="text-sm text-muted">Habitaciones</dt>
+          <dd className="mt-2 text-xl font-extrabold">{property.bedrooms}</dd>
+        </div>
+        <div className="bg-paper-3 p-4">
+          <dt className="text-sm text-muted">€/m²</dt>
+          <dd className="mt-2 text-xl font-extrabold">
+            {Math.round(property.price_monthly / property.sqm)}&nbsp;€
+          </dd>
+        </div>
+        <div className="bg-paper-3 p-4">
+          <dt className="text-sm text-muted">Última evaluación IA</dt>
+          <dd className="mt-2">
             {property.latest_analysis ? (
               <LatestAnalysisBadge analysis={property.latest_analysis} />
             ) : (
-              <span className="text-xs text-muted-foreground">
-                Sin evaluación IA
-              </span>
+              <span className="text-sm">Sin evaluación IA</span>
             )}
-          </div>
+          </dd>
+        </div>
+      </dl>
+
+      <div className="grid items-start gap-x-12 gap-y-16 lg:grid-cols-2">
+        <section className="min-w-0 space-y-6">
+          <h2 className="text-xl">Detalle del inmueble</h2>
           {property.image_urls.length > 0 && (
-            <div className="mb-6">
-              <PropertyImageCarousel
-                images={property.image_urls}
-                alt={property.title}
-              />
-            </div>
+            <PropertyImageCarousel
+              images={property.image_urls}
+              alt={property.title}
+            />
           )}
           {property.description && (
-            <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
-              {property.description}
-            </p>
+            <p className="max-w-[65ch]">{property.description}</p>
           )}
           {property.latitude != null && property.longitude != null && (
-            <div className="mb-6 overflow-hidden rounded-lg border border-border">
-              <PropertyLocationMap
-                latitude={property.latitude}
-                longitude={property.longitude}
-                title={property.title}
-              />
-            </div>
+            <PropertyLocationMap
+              latitude={property.latitude}
+              longitude={property.longitude}
+              title={property.title}
+            />
           )}
-          <dl className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <dt className="text-muted-foreground">Precio</dt>
-              <dd className="font-medium whitespace-nowrap">
-                {formatMonthlyPrice(property.price_monthly)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Superficie</dt>
-              <dd className="font-medium">{property.sqm} m²</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Habitaciones</dt>
-              <dd className="font-medium">{property.bedrooms}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">€/m²</dt>
-              <dd className="font-medium">
-                {Math.round(property.price_monthly / property.sqm)} €
-              </dd>
-            </div>
-          </dl>
         </section>
 
-        <section
-          id="documentacion"
-          className="scroll-mt-6 rounded-lg border border-border bg-card p-6"
-        >
-          <h2 className="mb-2 text-xl font-medium">
-            Documentación del inquilino
-          </h2>
-          <p className="mb-6 text-sm text-muted-foreground">
+        <section id="documentacion" className="min-w-0 scroll-mt-6">
+          <h2 className="text-xl">Documentación del inquilino</h2>
+          <p className="mt-2 mb-6 max-w-[65ch] text-sm text-muted">
             Sube una nómina, contrato o informe de solvencia. El riesgo del
             candidato se calcula aquí con IA y queda en el historial.
           </p>

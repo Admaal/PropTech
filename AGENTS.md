@@ -92,10 +92,11 @@ Before writing code, evaluate in order:
 
 # 8. Frontend Rules
 
-- Follow the semantic design tokens defined in `apps/web/src/app/globals.css` for
-  colors, typography, spacing, components, and layout.
+- Follow the semantic design tokens defined in `apps/web/src/app/tokens.css` for
+  colors, typography, spacing, components, and layout. `docs/design-system.md`
+  explains when to use each one.
 - Maintain a professional SaaS UI with a clean, responsive light-mode default.
-- Use Tailwind CSS and semantic design tokens (e.g. `bg-background`, `text-primary`)
+- Use Tailwind CSS and semantic design tokens (e.g. `bg-paper`, `text-accent`)
   — never raw hex in components.
 - UI built with custom components (no shadcn/ui dependency).
 - Keep components reusable but not over-abstracted.

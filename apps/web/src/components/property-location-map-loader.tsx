@@ -16,7 +16,7 @@ const Map = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-48 animate-pulse rounded-lg border border-foreground bg-muted" />
+      <div className="skeleton h-64 motion-safe:animate-pulse" />
     ),
   },
 );

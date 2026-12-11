@@ -18,17 +18,16 @@ export function PropertyLocationMap({
 }: PropertyLocationMapProps) {
   const markerIcon = L.divIcon({
     className: "",
-    html: `<div style="width:14px;height:14px;border-radius:50%;background:#5757f8;border:2px solid #202020;box-shadow:0 1px 3px rgba(0,0,0,.25)"></div>`,
-    iconSize: [14, 14],
-    iconAnchor: [7, 7],
+    html: '<span class="map-pin"></span>',
+    iconSize: [0, 0],
   });
 
   return (
-    <div className="property-map-surface overflow-hidden rounded-lg bg-[#f5f5f5]">
+    <div className="property-map-surface border-2 border-edge">
       <MapContainer
         center={[latitude, longitude]}
         zoom={15}
-        className="h-48 w-full z-0"
+        className="z-0 h-64 w-full"
         scrollWheelZoom={false}
       >
         <TileLayer
