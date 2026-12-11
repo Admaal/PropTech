@@ -15,6 +15,9 @@ El historial anterior es privado y no se reconstruye aquí.
   [#95](https://github.com/Admaal/PropTech/pull/95) y `cross-spawn` 7.1.1 (inyección de comandos
   en Windows) [#93](https://github.com/Admaal/PropTech/pull/93)
 
+### Documentación
+- **GIF de la demo** con el diseño nuevo. [#97](https://github.com/Admaal/PropTech/pull/97)
+
 ## 2026-12-02
 
 ### Mantenimiento
