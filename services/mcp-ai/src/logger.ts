@@ -1,3 +1,5 @@
+import { TraceFlags, trace } from "@opentelemetry/api";
+
 // Logger JSON mínimo para Cloud Run. Solo escribe campos de una lista cerrada:
 // nunca nombres de fichero, contenido de PDF ni claves.
 export interface LogFields {
@@ -42,6 +44,14 @@ export function logEvent(
   };
   for (const key of ALLOWED_FIELDS) {
     if (fields[key] !== undefined) line[key] = fields[key];
+  }
+  const spanContext = trace.getActiveSpan()?.spanContext();
+  const projectId = process.env.GCP_PROJECT_ID;
+  if (spanContext && projectId && spanContext.traceId && spanContext.spanId) {
+    line["logging.googleapis.com/trace"] = `projects/${projectId}/traces/${spanContext.traceId}`;
+    line["logging.googleapis.com/spanId"] = spanContext.spanId;
+    line["logging.googleapis.com/trace_sampled"] =
+      (spanContext.traceFlags & TraceFlags.SAMPLED) === TraceFlags.SAMPLED;
   }
   console.log(JSON.stringify(line));
 }

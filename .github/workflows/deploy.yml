@@ -1,0 +1,99 @@
+name: Deploy Cloud Run (WIF)
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-cloud-run-main
+  cancel-in-progress: false
+
+env:
+  GCP_REGION: europe-west1
+  ARTIFACT_REPOSITORY: proptech
+  SERVER_SERVICE: proptech-server
+  MCP_AI_SERVICE: proptech-mcp-ai
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    steps:
+      - name: Check WIF configuration
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID || secrets.GCP_PROJECT_ID }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER || secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_DEPLOY_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT || secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$GCP_PROJECT_ID" ] || [ -z "$GCP_WORKLOAD_IDENTITY_PROVIDER" ] || [ -z "$GCP_DEPLOY_SERVICE_ACCOUNT" ]; then
+            echo "Faltan variables de repositorio para WIF: GCP_PROJECT_ID, GCP_WORKLOAD_IDENTITY_PROVIDER y GCP_DEPLOY_SERVICE_ACCOUNT"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Authenticate to GCP via Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER || secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT || secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.GCP_REGION }}-docker.pkg.dev --quiet
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push mcp-ai image
+        id: build-mcp-ai
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/mcp-ai/Dockerfile
+          push: true
+          tags: ${{ env.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID || secrets.GCP_PROJECT_ID }}/${{ env.ARTIFACT_REPOSITORY }}/mcp-ai:${{ github.sha }}
+
+      - name: Build and push server image
+        id: build-server
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/server/Dockerfile
+          push: true
+          tags: ${{ env.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID || secrets.GCP_PROJECT_ID }}/${{ env.ARTIFACT_REPOSITORY }}/server:${{ github.sha }}
+
+      - name: Deploy mcp-ai by immutable digest
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID || secrets.GCP_PROJECT_ID }}
+        run: |
+          gcloud run services update ${{ env.MCP_AI_SERVICE }} \
+            --image=${{ env.GCP_REGION }}-docker.pkg.dev/${GCP_PROJECT_ID}/${{ env.ARTIFACT_REPOSITORY }}/mcp-ai@${{ steps.build-mcp-ai.outputs.digest }} \
+            --region=${{ env.GCP_REGION }} \
+            --project=${GCP_PROJECT_ID} \
+            --platform=managed \
+            --quiet
+
+      - name: Deploy server by immutable digest
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID || secrets.GCP_PROJECT_ID }}
+        run: |
+          gcloud run services update ${{ env.SERVER_SERVICE }} \
+            --image=${{ env.GCP_REGION }}-docker.pkg.dev/${GCP_PROJECT_ID}/${{ env.ARTIFACT_REPOSITORY }}/server@${{ steps.build-server.outputs.digest }} \
+            --region=${{ env.GCP_REGION }} \
+            --project=${GCP_PROJECT_ID} \
+            --platform=managed \
+            --quiet

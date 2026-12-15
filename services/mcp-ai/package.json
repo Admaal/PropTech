@@ -15,6 +15,12 @@
   "dependencies": {
     "@google/genai": "^3.3.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/context-async-hooks": "^3.1.2",
+    "@opentelemetry/core": "^3.1.2",
+    "@opentelemetry/otlp-transformer": "^0.302.0",
+    "@opentelemetry/resources": "^3.1.2",
+    "@opentelemetry/sdk-trace": "^3.1.2",
     "@proptech/shared": "workspace:*",
     "@supabase/supabase-js": "^2.49.1",
     "dotenv": "^16.4.7",

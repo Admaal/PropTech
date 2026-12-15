@@ -1,4 +1,5 @@
 import "./env.js";
+import { initTelemetry, traceRequestMiddleware } from "./lib/telemetry.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -11,11 +12,14 @@ import { globalRateLimiter } from "./middleware/rate-limit.js";
 import { requestIdMiddleware } from "./middleware/request-id.js";
 import { serverConfig } from "./lib/config.js";
 
+initTelemetry(process.env);
+
 const app = express();
 const port = serverConfig.apiPort;
 const corsOrigin = serverConfig.corsOrigin;
 
 app.set("trust proxy", 1);
+app.use(traceRequestMiddleware);
 app.use(requestIdMiddleware);
 app.use(helmet());
 app.use(cors({ origin: corsOrigin, credentials: true }));

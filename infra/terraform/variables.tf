@@ -64,10 +64,10 @@ variable "mcp_ai_service_name" {
   description = "Nombre del servicio mcp-ai en Cloud Run"
 }
 
-variable "cloud_build_service_account_id" {
+variable "github_deploy_service_account_id" {
   type        = string
-  default     = "proptech-cloud-build"
-  description = "ID de la cuenta de servicio dedicada a Cloud Build"
+  default     = "proptech-github-deploy"
+  description = "ID de la cuenta de servicio dedicada al despliegue desde GitHub Actions vía WIF"
 }
 
 variable "billing_account_id" {

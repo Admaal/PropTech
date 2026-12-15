@@ -11,8 +11,8 @@ SaaS multi-tenant para inmobiliarias: cada organización ve su cartera en un map
 
 - **Multi-tenancy en la base de datos.** RLS es la frontera entre organizaciones y las reglas de subida viven en las tablas, porque cualquier JWT puede hablar con Supabase sin pasar por la API. Tests de aislamiento entre organizaciones y de permisos negativos ([ADR 003](docs/adr/003-rls-y-service-role-aislado.md), [011](docs/adr/011-invariantes-de-subida-en-la-base-de-datos.md)).
 - **IA asíncrona y recuperable.** La API responde 202 y un servicio MCP separado analiza el PDF con Gemini. El transporte va por Pub/Sub con DLQ, los jobs se reclaman con leases y una reconciliación programada recupera los atascados ([001](docs/adr/001-async-ai-via-mcp.md), [005](docs/adr/005-recuperacion-de-jobs-ia-con-leases.md), [008](docs/adr/008-transporte-analisis-pubsub.md), [012](docs/adr/012-reconciliacion-programada.md)).
-- **Infraestructura como código con el coste bajo control.** Terraform sobre Cloud Run con estado en GCS, tope diario de Gemini con Cloud Quotas y presupuesto con alertas. Objetivo: 0 €/mes ([009](docs/adr/009-estado-remoto-terraform-gcs.md), [010](docs/adr/010-tope-diario-gemini-cloud-quotas.md)).
-- **CI que protege lo importante.** Escaneo de secretos en árbol e historial, contratos de RLS, IAM y migraciones, tests de base de datos en un Postgres desechable, builds Docker y E2E con Playwright.
+- **Infraestructura como código con el coste bajo control.** Terraform sobre Cloud Run (`mcp-ai` en `INGRESS_TRAFFIC_INTERNAL_ONLY`), estado remoto en GCS, despliegue desde GitHub Actions con WIF por digest `@sha256`, trazas OTel en Cloud Trace + SLO, tope diario de Gemini con Cloud Quotas y presupuesto con alertas. Objetivo: 0 €/mes ([009](docs/adr/009-estado-remoto-terraform-gcs.md), [010](docs/adr/010-tope-diario-gemini-cloud-quotas.md), [013](docs/adr/013-wif-y-despliegue-por-digest.md), [014](docs/adr/014-otel-cloud-trace-slo-y-red-interna.md)).
+- **CI que protege lo importante.** Escaneo de secretos en árbol e historial, escaneo IaC/Docker con Trivy, contratos de RLS, IAM y migraciones, tests de base de datos en un Postgres desechable, builds Docker y E2E con Playwright.
 
 ## Capturas
 
@@ -58,6 +58,8 @@ Arquitectura y flujo asíncrono del análisis: [docs/architecture.md](docs/archi
 | Transporte del análisis por Pub/Sub con DLQ | Un fallo de infraestructura se reintenta y, si persiste, llega a una cola visible con alerta | Mantener HTTP con reintentos propios; Cloud Tasks; Redis/BullMQ | [008](docs/adr/008-transporte-analisis-pubsub.md) |
 | Estado de Terraform en un bucket de GCS privado y versionado | No depende de una máquina y permite recuperar versiones anteriores | Estado local; estado en el repo; Terraform Cloud | [009](docs/adr/009-estado-remoto-terraform-gcs.md) |
 | Tope diario de peticiones a Gemini con Cloud Quotas | Un presupuesto solo avisa; el tope sí corta el gasto | Solo presupuesto; límite en AI Studio | [010](docs/adr/010-tope-diario-gemini-cloud-quotas.md) |
+| Despliegue GitHub Actions con WIF y digest `@sha256` | Cero claves estáticas y artefactos inmutables solo tras CI en verde | Clave JSON en GitHub Secrets; trigger paralelo de Cloud Build | [013](docs/adr/013-wif-y-despliegue-por-digest.md) |
+| `mcp-ai` interno, `responseJsonSchema` y OTel → Cloud Trace + SLO | Defensa en profundidad, salida estructurada en decodificación y trazas distribuidas a 0 €/mes | `INGRESS_TRAFFIC_ALL`, solo JSON por prompt, sidecar Collector o alertas métricas de pago | [014](docs/adr/014-otel-cloud-trace-slo-y-red-interna.md) |
 
 ## Estructura
 

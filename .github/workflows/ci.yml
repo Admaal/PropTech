@@ -118,6 +118,21 @@ jobs:
       - name: Validate Terraform
         run: terraform -chdir=infra/terraform validate
 
+  security-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan Terraform and Dockerfiles (IaC misconfigurations)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+
   docker:
     runs-on: ubuntu-latest
     steps:
