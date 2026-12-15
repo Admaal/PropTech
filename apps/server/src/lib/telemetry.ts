@@ -14,6 +14,7 @@ import {
 import { JsonTraceSerializer } from "@opentelemetry/otlp-transformer";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import {
+  AlwaysOnSampler,
   BatchSpanProcessor,
   TracerProvider,
   type ReadableSpan,
@@ -87,6 +88,20 @@ function createOtlpGcpSpanExporter(projectId: string): SpanExporter {
 
 let activeProvider: TracerProvider | null = null;
 
+export function createTelemetryProvider(
+  projectId: string,
+  exporter: SpanExporter,
+): TracerProvider {
+  return new TracerProvider({
+    sampler: new AlwaysOnSampler(),
+    resource: resourceFromAttributes({
+      "service.name": "proptech-server",
+      "gcp.project_id": projectId,
+    }),
+    spanProcessors: [new BatchSpanProcessor({ exporter })],
+  });
+}
+
 export function initTelemetry(
   env: NodeJS.ProcessEnv = process.env,
 ): TracerProvider | null {
@@ -96,13 +111,7 @@ export function initTelemetry(
   }
 
   const exporter = createOtlpGcpSpanExporter(env.GCP_PROJECT_ID);
-  const provider = new TracerProvider({
-    resource: resourceFromAttributes({
-      "service.name": "proptech-server",
-      "gcp.project_id": env.GCP_PROJECT_ID,
-    }),
-    spanProcessors: [new BatchSpanProcessor({ exporter })],
-  });
+  const provider = createTelemetryProvider(env.GCP_PROJECT_ID, exporter);
 
   context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
   propagation.setGlobalPropagator(new W3CTraceContextPropagator());
@@ -146,6 +155,9 @@ export function traceRequestMiddleware(
             span.setStatus({ code: SpanStatusCode.ERROR });
           }
           span.end();
+          if (req.method !== "OPTIONS") {
+            void activeProvider?.forceFlush().catch(() => {});
+          }
         });
         next();
       },

@@ -15,6 +15,7 @@ import {
 import { JsonTraceSerializer } from "@opentelemetry/otlp-transformer";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import {
+  AlwaysOnSampler,
   BatchSpanProcessor,
   TracerProvider,
   type ReadableSpan,
@@ -102,6 +103,25 @@ export function createOtlpGcpSpanExporter(
 
 let activeProvider: TracerProvider | null = null;
 
+/**
+ * Crea el TracerProvider con AlwaysOnSampler: con tráfico bajo de portfolio
+ * garantiza que el 100 % de análisis y llamadas Gemini lleguen a Cloud Trace
+ * aunque el balanceador de Cloud Run marque traceparent con -00.
+ */
+export function createTelemetryProvider(
+  projectId: string,
+  exporter: SpanExporter,
+): TracerProvider {
+  return new TracerProvider({
+    sampler: new AlwaysOnSampler(),
+    resource: resourceFromAttributes({
+      "service.name": "proptech-mcp-ai",
+      "gcp.project_id": projectId,
+    }),
+    spanProcessors: [new BatchSpanProcessor({ exporter })],
+  });
+}
+
 export function initTelemetry(
   env: NodeJS.ProcessEnv = process.env,
 ): TracerProvider | null {
@@ -113,19 +133,18 @@ export function initTelemetry(
   const exporter = createOtlpGcpSpanExporter({
     projectId: env.GCP_PROJECT_ID,
   });
-  const provider = new TracerProvider({
-    resource: resourceFromAttributes({
-      "service.name": "proptech-mcp-ai",
-      "gcp.project_id": env.GCP_PROJECT_ID,
-    }),
-    spanProcessors: [new BatchSpanProcessor({ exporter })],
-  });
+  const provider = createTelemetryProvider(env.GCP_PROJECT_ID, exporter);
 
   context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
   propagation.setGlobalPropagator(new W3CTraceContextPropagator());
   trace.setGlobalTracerProvider(provider);
   activeProvider = provider;
   return provider;
+}
+
+export async function forceFlushTelemetry(): Promise<void> {
+  if (!activeProvider) return;
+  await activeProvider.forceFlush();
 }
 
 export function extractTraceContext(
