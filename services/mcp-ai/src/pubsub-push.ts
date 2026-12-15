@@ -3,7 +3,7 @@ import { AnalyzeJobSchema, type AnalyzeJob } from "@proptech/shared";
 import { z } from "zod";
 import { logEvent } from "./logger.js";
 import { resolveRequestId } from "./request-id.js";
-import { extractTraceContext } from "./telemetry.js";
+import { extractTraceContext, forceFlushTelemetry } from "./telemetry.js";
 
 // completed/failed/skipped son finales: se responden 2xx. transient se responde 5xx.
 export type AnalysisOutcome = "completed" | "failed" | "skipped" | "transient";
@@ -101,5 +101,7 @@ export async function handlePubsubPush(
       },
     ),
   );
+  // Con cpu_idle=true Cloud Run estrangula la CPU al cerrar la respuesta: vaciamos el lote antes del 204.
+  await forceFlushTelemetry().catch(() => {});
   return { status: outcome === "transient" ? 500 : 204 };
 }

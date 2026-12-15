@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { context, propagation, trace } from "@opentelemetry/api";
+import { context, propagation, trace, TraceFlags } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { ExportResultCode, W3CTraceContextPropagator } from "@opentelemetry/core";
 import {
@@ -9,7 +9,9 @@ import {
 } from "@opentelemetry/sdk-trace";
 import {
   createOtlpGcpSpanExporter,
+  createTelemetryProvider,
   extractTraceContext,
+  forceFlushTelemetry,
   withGeminiSpan,
 } from "./telemetry.js";
 
@@ -115,5 +117,33 @@ describe("telemetry (OTel → Cloud Trace + gen_ai.*)", () => {
     expect(headers.Authorization).toBe("Bearer gcp-token-123");
     expect(headers["Content-Type"]).toBe("application/json");
     expect(headers["x-goog-user-project"]).toBe("gen-lang-client-0665399020");
+  });
+
+  it("muestrea siempre (AlwaysOnSampler) aunque traceparent entrante venga con flag -00", async () => {
+    const customExporter = new InMemorySpanExporter();
+    const customProvider = createTelemetryProvider("proj-test", customExporter);
+    const parentTraceId = "08872b13461b1bb1cfc0856a3901eac2";
+    const parentSpanId = "b2049c91f8be83ca";
+    const extracted = extractTraceContext({
+      traceparent: `00-${parentTraceId}-${parentSpanId}-00`,
+    });
+
+    const tracer = customProvider.getTracer("test");
+    context.with(extracted, () => {
+      const span = tracer.startSpan("pubsub.analyze");
+      expect(span.spanContext().traceId).toBe(parentTraceId);
+      expect(span.spanContext().traceFlags & TraceFlags.SAMPLED).toBe(
+        TraceFlags.SAMPLED,
+      );
+      span.end();
+    });
+
+    await customProvider.forceFlush();
+    expect(customExporter.getFinishedSpans()).toHaveLength(1);
+    await customProvider.shutdown();
+  });
+
+  it("forceFlushTelemetry resuelve limpio sin provider activo", async () => {
+    await expect(forceFlushTelemetry()).resolves.toBeUndefined();
   });
 });
