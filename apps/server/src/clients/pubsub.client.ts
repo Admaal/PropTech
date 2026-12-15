@@ -1,3 +1,4 @@
+import { context, propagation } from "@opentelemetry/api";
 import type { AnalyzeJob } from "@proptech/shared";
 import { z } from "zod";
 import { serverConfig } from "../lib/config.js";
@@ -31,6 +32,8 @@ export async function publishAnalysisJob(
   const token = await getServiceAccessToken();
   const url = `https://pubsub.googleapis.com/v1/projects/${projectId}/topics/${serverConfig.analysisTopic}:publish`;
   const data = Buffer.from(JSON.stringify(job), "utf8").toString("base64");
+  const attributes: Record<string, string> = { requestId };
+  propagation.inject(context.active(), attributes);
 
   const res = await fetch(url, {
     method: "POST",
@@ -38,7 +41,7 @@ export async function publishAnalysisJob(
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ messages: [{ data, attributes: { requestId } }] }),
+    body: JSON.stringify({ messages: [{ data, attributes }] }),
   });
   if (!res.ok) {
     throw new Error(`Publicación en Pub/Sub rechazada (HTTP ${res.status})`);

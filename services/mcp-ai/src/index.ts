@@ -1,4 +1,5 @@
 import "./env.js";
+import { initTelemetry } from "./telemetry.js";
 import express from "express";
 import { AnalyzeJobSchema } from "@proptech/shared";
 import { ZodError } from "zod";
@@ -13,6 +14,8 @@ import { OAuth2Client } from "google-auth-library";
 import { handlePubsubPush, makePushAuthorizer } from "./pubsub-push.js";
 import { isValidInternalKey } from "./internal-auth.js";
 import { handleReconcile } from "./reconcile-route.js";
+
+initTelemetry(process.env);
 
 const runtimeConfig = parseMcpConfig(process.env);
 const { internalServiceKey: internalKey } = runtimeConfig;

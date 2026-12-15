@@ -1,7 +1,9 @@
+import { context, SpanKind, trace } from "@opentelemetry/api";
 import { AnalyzeJobSchema, type AnalyzeJob } from "@proptech/shared";
 import { z } from "zod";
 import { logEvent } from "./logger.js";
 import { resolveRequestId } from "./request-id.js";
+import { extractTraceContext } from "./telemetry.js";
 
 // completed/failed/skipped son finales: se responden 2xx. transient se responde 5xx.
 export type AnalysisOutcome = "completed" | "failed" | "skipped" | "transient";
@@ -78,6 +80,26 @@ export async function handlePubsubPush(
   }
 
   const requestId = resolveRequestId(attributes?.requestId);
-  const outcome = await deps.processJob(job, requestId);
+  const parentCtx = extractTraceContext(attributes);
+  const tracer = trace.getTracer("proptech-mcp-ai");
+  const outcome = await context.with(parentCtx, () =>
+    tracer.startActiveSpan(
+      "pubsub.analyze",
+      {
+        kind: SpanKind.CONSUMER,
+        attributes: {
+          "proptech.analysis_id": job.analysisId,
+          "proptech.request_id": requestId,
+        },
+      },
+      async (span) => {
+        try {
+          return await deps.processJob(job, requestId);
+        } finally {
+          span.end();
+        }
+      },
+    ),
+  );
   return { status: outcome === "transient" ? 500 : 204 };
 }

@@ -64,13 +64,13 @@ Arquitectura en capas ligera — no hexagonal completa:
    `status=pending` → responde **202**; la cuota normal de tres análisis diarios
    se impone en PostgreSQL (trigger con contador propio: borrar no la devuelve) y no acepta un
    límite superior enviado por el cliente
-3. Server dispara `POST /analyze` a mcp-ai (fire-and-forget)
-4. mcp-ai reclama el análisis con un lease; jobs abandonados se recuperan y no se
+3. Server publica el `AnalyzeJob` en Pub/Sub propagando `requestId` y `traceparent`
+4. mcp-ai (`INGRESS_TRAFFIC_INTERNAL_ONLY`) recibe el push OIDC de Pub/Sub, reclama el análisis con un lease; jobs abandonados se recuperan y no se
    procesan concurrentemente. Un reconciliador reintenta solo lo reclamable y cierra como
    `failed` lo que agotó sus tres intentos. En Cloud Run lo lanza Cloud Scheduler cada 15 min
    por `POST /internal/reconcile` (OIDC), aunque mcp-ai esté a cero; en local, un temporizador
    cada 60 s ([ADR-012](adr/012-reconciliacion-programada.md))
-5. mcp-ai descarga PDF, llama Gemini (máximo 120 s por llamada), valida Zod, actualiza
+5. mcp-ai descarga PDF, llama Gemini con `responseJsonSchema` (*constrained decoding*, máximo 120 s por llamada) registrando spans OTel `gen_ai.*`, valida Zod y actualiza
    Supabase
 6. Frontend hace polling a `GET /analyses/:id` cada 2s
 
@@ -103,6 +103,8 @@ Decisiones arquitectónicas formales (contexto, decisión, alternativas y consec
 - [ADR-010](adr/010-tope-diario-gemini-cloud-quotas.md): Tope diario de peticiones a Gemini con Cloud Quotas
 - [ADR-011](adr/011-invariantes-de-subida-en-la-base-de-datos.md): Reglas de subida impuestas en la base de datos
 - [ADR-012](adr/012-reconciliacion-programada.md): Reconciliación lanzada por Cloud Scheduler
+- [ADR-013](adr/013-wif-y-despliegue-por-digest.md): Despliegue desde GitHub Actions con WIF e imágenes por digest
+- [ADR-014](adr/014-otel-cloud-trace-slo-y-red-interna.md): Red interna en mcp-ai, constrained decoding y OTel → Cloud Trace + SLO
 
 Resumen con trade-offs en el [README](../README.md#decisiones-y-trade-offs).
 
@@ -110,9 +112,9 @@ Resumen con trade-offs en el [README](../README.md#decisiones-y-trade-offs).
 
 Decisiones de alcance tomadas a propósito, para que no se confundan con olvidos:
 
-- **Sin métricas propias ni trazas distribuidas.** No hay `/metrics` ni OpenTelemetry. La
-  observabilidad se apoya en los logs JSON con `requestId` del análisis y en las métricas que
-  Cloud Run ya ofrece. Añadir una dependencia de telemetría no se justifica a esta escala.
+- **SLO sin alerta de *burn-rate*.** El trazado distribuido OTel (`telemetry.googleapis.com` → Cloud Trace),
+  la correlación de logs y el SLO de disponibilidad (99 % en 28 días) están en capa gratuita; se omiten
+  nuevas *alerting policies* métricas para no salir de 0 €/mes ([ADR-014](adr/014-otel-cloud-trace-slo-y-red-interna.md)).
 - **Sin badge de cobertura.** La cobertura no se mide en el CI; un badge sin medición sería
   engañoso. El README solo muestra el estado del CI.
 - **Logs de texto fuera del análisis.** El `requestId` se correlaciona entre el server y mcp-ai

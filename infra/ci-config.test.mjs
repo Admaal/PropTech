@@ -33,5 +33,10 @@ assert.ok(
 );
 assert.match(workflow, /github\.ref == 'refs\/heads\/master'/);
 assert.doesNotMatch(workflow, /E2E omitido.*\n.*exit 0/);
+assert.match(
+  workflow,
+  /\n  security-scan:\r?\n[\s\S]+?timeout-minutes: 10[\s\S]+?aquasecurity\/trivy-action@/,
+  "CI debe incluir un job security-scan acotado con Trivy sobre IaC y Dockerfiles",
+);
 
 console.log("CI gate contract passed");

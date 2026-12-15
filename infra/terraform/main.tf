@@ -116,6 +116,10 @@ resource "google_cloud_run_v2_service" "server" {
         name  = "GCP_PROJECT_ID"
         value = var.project_id
       }
+      env {
+        name  = "OTEL_ENABLED"
+        value = "true"
+      }
 
       resources {
         limits = {
@@ -148,7 +152,8 @@ resource "google_cloud_run_v2_service" "server" {
 resource "google_cloud_run_v2_service" "mcp_ai" {
   name     = var.mcp_ai_service_name
   location = var.region
-  ingress  = "INGRESS_TRAFFIC_ALL"
+  # Solo tráfico interno del proyecto: Pub/Sub push y Cloud Scheduler entran vía OIDC sin abrir internet.
+  ingress = "INGRESS_TRAFFIC_INTERNAL_ONLY"
 
   template {
     service_account = google_service_account.mcp_ai_runtime.email
@@ -165,6 +170,14 @@ resource "google_cloud_run_v2_service" "mcp_ai" {
       env {
         name  = "MCP_PORT"
         value = "3002"
+      }
+      env {
+        name  = "GCP_PROJECT_ID"
+        value = var.project_id
+      }
+      env {
+        name  = "OTEL_ENABLED"
+        value = "true"
       }
       # Verificación OIDC del push de Pub/Sub: la audiencia debe coincidir con la de la suscripción.
       env {
@@ -293,20 +306,8 @@ resource "google_billing_budget" "project" {
   }
 }
 
-resource "google_service_account" "cloud_build" {
-  project      = var.project_id
-  account_id   = var.cloud_build_service_account_id
-  display_name = "PropTech Cloud Build deployer"
-}
-
-resource "google_project_iam_member" "cloud_build_log_writer" {
-  project = var.project_id
-  role    = "roles/logging.logWriter"
-  member  = "serviceAccount:${google_service_account.cloud_build.email}"
-}
-
 # El repositorio lo crea scripts/gcp-bootstrap.ps1; en un proyecto existente hay que importarlo
-# (ver docs/gcp-setup.md). Cada push a main añade imágenes: la limpieza mantiene el almacenamiento
+# (ver docs/gcp-setup.md). Cada despliegue añade imágenes: la limpieza mantiene el almacenamiento
 # dentro del nivel gratuito.
 resource "google_artifact_registry_repository" "proptech" {
   project       = var.project_id
@@ -341,80 +342,6 @@ resource "google_artifact_registry_repository" "proptech" {
   lifecycle {
     prevent_destroy = true
   }
-}
-
-resource "google_artifact_registry_repository_iam_member" "cloud_build_writer" {
-  project    = var.project_id
-  location   = var.region
-  repository = var.artifact_registry_repository
-  role       = "roles/artifactregistry.writer"
-  member     = "serviceAccount:${google_service_account.cloud_build.email}"
-}
-
-resource "google_cloud_run_v2_service_iam_member" "cloud_build_server_developer" {
-  project  = var.project_id
-  location = var.region
-  name     = google_cloud_run_v2_service.server.name
-  role     = "roles/run.developer"
-  member   = "serviceAccount:${google_service_account.cloud_build.email}"
-}
-
-resource "google_cloud_run_v2_service_iam_member" "cloud_build_mcp_ai_developer" {
-  project  = var.project_id
-  location = var.region
-  name     = google_cloud_run_v2_service.mcp_ai.name
-  role     = "roles/run.developer"
-  member   = "serviceAccount:${google_service_account.cloud_build.email}"
-}
-
-resource "google_service_account_iam_member" "cloud_build_can_act_as_runtime" {
-  for_each = {
-    server = google_service_account.server_runtime.name
-    mcp_ai = google_service_account.mcp_ai_runtime.name
-  }
-  service_account_id = each.value
-  role               = "roles/iam.serviceAccountUser"
-  member             = "serviceAccount:${google_service_account.cloud_build.email}"
-}
-
-resource "google_service_account_iam_member" "cloud_build_service_agent_token_creator" {
-  service_account_id = google_service_account.cloud_build.name
-  role               = "roles/iam.serviceAccountTokenCreator"
-  member             = "serviceAccount:service-${data.google_project.current.number}@gcp-sa-cloudbuild.iam.gserviceaccount.com"
-}
-
-resource "google_cloudbuild_trigger" "deploy_main" {
-  project = var.project_id
-  name    = "proptech-deploy-main"
-
-  github {
-    owner = var.github_owner
-    name  = var.github_repository
-
-    push {
-      branch = "^main$"
-    }
-  }
-
-  service_account = google_service_account.cloud_build.id
-  filename        = "cloudbuild.yaml"
-
-  substitutions = {
-    _REGION         = var.region
-    _REPOSITORY     = var.artifact_registry_repository
-    _SERVER_SERVICE = var.server_service_name
-    _MCP_AI_SERVICE = var.mcp_ai_service_name
-  }
-
-  depends_on = [
-    google_project_iam_member.cloud_build_log_writer,
-    google_artifact_registry_repository_iam_member.cloud_build_writer,
-    google_cloud_run_v2_service_iam_member.cloud_build_server_developer,
-    google_cloud_run_v2_service_iam_member.cloud_build_mcp_ai_developer,
-    google_service_account_iam_member.cloud_build_can_act_as_runtime,
-    google_service_account_iam_member.cloud_build_service_agent_token_creator,
-    google_billing_budget.project,
-  ]
 }
 
 # Secret Manager — crear secretos manualmente antes de apply (ver README)

@@ -1,7 +1,7 @@
 # Despliegue en GCP Cloud Run
 
-Infraestructura mínima para portfolio: **server** (público) + **mcp-ai** (URL
-pública, invocación restringida por IAM y `X-Internal-Key`).
+Infraestructura mínima para portfolio: **server** (público) + **mcp-ai** (red
+interna `INGRESS_TRAFFIC_INTERNAL_ONLY`, invocación por OIDC desde Pub/Sub y Cloud Scheduler).
 
 ## Prerrequisitos
 
@@ -41,8 +41,8 @@ Para desplegarlas, etiqueta esas imágenes con las rutas de Artifact Registry y
 ejecuta los `docker push` anteriores.
 
 Estas etiquetas `latest` se utilizan para crear o recuperar los servicios durante
-el primer `terraform apply`. Después, los despliegues de aplicación usan etiquetas
-inmutables por commit mediante Cloud Build.
+el primer `terraform apply`. Después, los despliegues de aplicación se ejecutan
+desde GitHub Actions vía WIF usando digests inmutables `@sha256`.
 
 ## 2. Crear secretos en Secret Manager
 
@@ -79,23 +79,31 @@ terraform apply
 - **Alertas:** `alert_email` es obligatorio y va solo en `terraform.tfvars` (ignorado por git).
   La política de `ops.tf` avisa por email cuando llega un mensaje a `analysis-jobs-dlq`.
 
-## 4. Despliegues automáticos posteriores
+## 4. Despliegues automáticos posteriores (GitHub Actions + WIF)
 
-Terraform crea el trigger `proptech-deploy-main`, la identidad dedicada
-`proptech-cloud-build` y sus permisos mínimos. Tras publicar los cambios en GitHub,
-un push a `main` ejecuta [`cloudbuild.yaml`](../../cloudbuild.yaml), que:
+Terraform crea el Workload Identity Pool `github-actions`, el proveedor OIDC acotado a
+`Admaal/PropTech` en `refs/heads/main` y la identidad dedicada `proptech-github-deploy`
+con permisos mínimos ([ADR-013](../../docs/adr/013-wif-y-despliegue-por-digest.md)).
 
-1. construye `server` y `mcp-ai`;
-2. publica ambas imágenes con la etiqueta del commit en Artifact Registry;
-3. actualiza `proptech-mcp-ai` y después `proptech-server` en Cloud Run.
+Configura estas variables no secretas en GitHub (*Settings → Variables → Actions*) con
+los outputs de Terraform:
+
+- `GCP_PROJECT_ID`
+- `GCP_WORKLOAD_IDENTITY_PROVIDER` — output `workload_identity_provider`
+- `GCP_DEPLOY_SERVICE_ACCOUNT` — output `github_deploy_service_account`
+
+Tras completarse en verde el workflow `CI` en `main`, [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml):
+
+1. autentica contra GCP con token OIDC efímero (sin claves JSON estáticas);
+2. construye y publica `mcp-ai` y `server` capturando su digest `@sha256`;
+3. actualiza `proptech-mcp-ai` y después `proptech-server` en Cloud Run usando ese digest inmutable.
 
 Los pull requests y las ramas distintas de `main` no disparan este despliegue.
-GitHub Actions mantiene la validación de lint, tipos y tests. Para cambios de
-Terraform, topología, secretos o variables de producción se debe ejecutar el
-flujo manual de `terraform plan` y `terraform apply`.
+Para cambios de Terraform, topología, secretos o variables de producción se ejecuta
+el flujo manual de `terraform plan` y `terraform apply`.
 
 Terraform ignora únicamente los cambios de imagen y los metadatos `client` de
-Cloud Run para no sobrescribir un despliegue de Cloud Build en la siguiente
+Cloud Run para no sobrescribir un despliegue de GitHub Actions en la siguiente
 aplicación de infraestructura.
 
 ## 5. Frontend
@@ -126,9 +134,9 @@ el cliente ni desde una variable de entorno no acompañada por una migración.
 
 ## Notas
 
-- mcp-ai usa `INGRESS_TRAFFIC_ALL` con **IAM `run.invoker`** restringido a la
-  service account runtime del API (solo el server puede invocarlo). El server
-  envía además `X-Internal-Key` e ID token de Cloud Run.
+- mcp-ai usa `INGRESS_TRAFFIC_INTERNAL_ONLY` con **IAM `run.invoker`** restringido a
+  `analysis-push` (Pub/Sub push) y `reconcile-scheduler` (Cloud Scheduler), ambos validados
+  además por token OIDC en la aplicación ([ADR-014](../../docs/adr/014-otel-cloud-trace-slo-y-red-interna.md)).
 - Terraform crea cuentas runtime separadas para `server` y `mcp-ai`; el primero
   solo accede a URL/anon/internal y el segundo a service-role/Gemini/internal.
 - Para demo local usa `docker compose up --build` (ver README raíz). El puerto
