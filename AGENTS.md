@@ -244,25 +244,29 @@ Implement only what is requested.
 
 ---
 
-# 17. Specification-Driven Development (SDD)
+# 17. Planning, TDD, and Selective SDD
 
-- For a feature or non-trivial change, create a short spec in `docs/specs/` using
-  `docs/specs/_template.md`. Describe behavior with EARS criteria, edge cases,
-  out-of-scope items, and complete `New risks in this phase`.
-- The spec starts with `confirmed: false`. Paste it in full in the chat and stop:
-  do not enter Plan Mode, write tests, or code until the user gives an explicit
-  "yes" to that specific spec. If the user corrects it, update it, set
-  `confirmed: false` again, paste it, and stop.
-- Only in the turn after the "yes" change `confirmed: true`, enter Plan Mode, and
-  create tasks that trace each `AC-*` criterion.
-- Before Build, each affirmative risk must have a test, a gate (`afterFileEdit`,
-  `stop`, or `CI`), and user confirmation. Record "No" answers as well.
-- TDD starts with a real test derived from an `AC-*` criterion, run and shown
-  failing before touching production code. Then implement the minimum GREEN
-  solution and REFACTOR without weakening the test.
-- For existing changes, use `ADDED`, `MODIFIED`, and `REMOVED` deltas when they
-  clarify the scope. A typo, obvious mechanical change, or disposable spike does
-  not need a spec.
+- Exempt from both lanes: typos, obvious mechanical changes, and disposable spikes.
+- **Default lane (feature or behavior change):** enter Plan Mode and state the
+  observable behavior, the test proving each point, and what is out of scope.
+  Include tests and gates (`postToolUse`, `stop`, or `CI`) for any affirmative
+  items in the risk checklist. One approval on the plan is enough to start TDD.
+- **Spec lane (only when triggered):** write a short spec in `docs/specs/` using
+  `docs/specs/_template.md` only when behavior is ambiguous, work continues in
+  another chat, another person will review or maintain it, or a spec is
+  explicitly requested. Use EARS criteria, edge cases, out-of-scope items, and
+  the full `New risks in this phase` section (`confirmed: false`). Link the file
+  path in chat without pasting the full body and wait for explicit approval;
+  only on the following turn set `confirmed: true`, then plan and trace each
+  `AC-*` criterion.
+- **TDD:** start with a real test derived from the approved plan (or `AC-*`),
+  run it and confirm it fails before touching production code, then implement
+  the minimal GREEN solution and REFACTOR without weakening assertions. Verify
+  at least one check against the real artifact (running app, endpoint, or
+  browser flow).
+- For existing behavior, work the delta (`ADDED`, `MODIFIED`, `REMOVED`) instead
+  of retro-specifying the system. Archive completed specs under
+  `docs/specs/archive/` with an entry in `docs/specs/archive/README.md`.
 
 ---
 
