@@ -11,7 +11,9 @@ import {
   startLeaseHeartbeat,
 } from "./job-recovery.js";
 import { parseGeminiAnalysisJson } from "./parse-analysis-response.js";
+import { GEMINI_ANALYSIS_RESPONSE_SCHEMA } from "./gemini-schema.js";
 import { logEvent, type LogFields } from "./logger.js";
+import { withGeminiSpan } from "./telemetry.js";
 import { newRequestId } from "./request-id.js";
 import type { AnalysisOutcome } from "./pubsub-push.js";
 
@@ -229,22 +231,27 @@ async function generateWithModels(
 
   for (const modelName of models) {
     try {
-      return await ai.models.generateContent({
-        model: modelName,
-        contents: [
-          { text: buildSystemPrompt() },
-          {
-            inlineData: {
-              mimeType: "application/pdf",
-              data: base64,
+      return await withGeminiSpan(
+        { model: modelName, analysisId: ctx.analysisId ?? "unknown" },
+        () =>
+          ai.models.generateContent({
+            model: modelName,
+            contents: [
+              { text: buildSystemPrompt() },
+              {
+                inlineData: {
+                  mimeType: "application/pdf",
+                  data: base64,
+                },
+              },
+            ],
+            config: {
+              responseMimeType: "application/json",
+              responseJsonSchema: GEMINI_ANALYSIS_RESPONSE_SCHEMA,
+              temperature: 0.2,
             },
-          },
-        ],
-        config: {
-          responseMimeType: "application/json",
-          temperature: 0.2,
-        },
-      });
+          }),
+      );
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err));
       logEvent("warn", "modelo falló", { ...ctx, model: modelName });

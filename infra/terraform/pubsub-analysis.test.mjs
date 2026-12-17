@@ -82,7 +82,18 @@ assert.match(
   /variable\s+"mcp_ai_url"[\s\S]*?default\s*=\s*"https:\/\/proptech-mcp-ai-7fhpow7ara-ew\.a\.run\.app"/,
 );
 
-// mcp-ai responde dentro de la petición: el timeout debe cubrir el análisis.
+// mcp-ai responde dentro de la petición: el timeout debe cubrir el análisis
+// y solo acepta tráfico interno del proyecto (Pub/Sub push y Cloud Scheduler vía OIDC).
+assert.match(
+  mainTf,
+  /google_cloud_run_v2_service"\s+"mcp_ai"[\s\S]*?ingress\s*=\s*"INGRESS_TRAFFIC_INTERNAL_ONLY"/,
+  "mcp-ai debe cerrar el acceso de red a tráfico interno del proyecto",
+);
+assert.match(
+  mainTf,
+  /google_cloud_run_v2_service"\s+"server"[\s\S]*?ingress\s*=\s*"INGRESS_TRAFFIC_ALL"/,
+  "server debe seguir accesible desde el frontend público",
+);
 assert.match(
   mainTf,
   /google_cloud_run_v2_service"\s+"mcp_ai"[\s\S]*?timeout\s*=\s*"600s"/,
