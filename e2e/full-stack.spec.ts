@@ -27,6 +27,17 @@ test.beforeEach(({}, testInfo) => {
   test.skip(testInfo.project.name !== "chromium", "Full-stack solo en Chromium");
 });
 
+let uploaded: { url: string; authorization: string } | null = null;
+
+// El inmueble es de la demo pública: sin esto, sus visitantes verían el riesgo del PDF de prueba.
+test.afterEach(async ({ request }) => {
+  if (!uploaded) return;
+  const { url, authorization } = uploaded;
+  uploaded = null;
+  const response = await request.delete(url, { headers: { authorization } });
+  expect(response.status(), "No se borró el análisis de prueba").toBe(204);
+});
+
 test(
   "admin → subir PDF real → IA completada",
   { tag: "@full-stack" },
@@ -51,6 +62,14 @@ test(
 
     const response = await uploadResponse;
     expect(response.ok(), `Upload falló (${response.status()})`).toBe(true);
+    const { analysis_id: analysisId } = (await response.json()) as {
+      analysis_id: string;
+    };
+    const { authorization = "" } = await response.request().allHeaders();
+    uploaded = {
+      url: new URL(`/api/v1/admin/analyses/${analysisId}`, response.url()).href,
+      authorization,
+    };
 
     await expect(
       page.getByText(/Documento recibido|Analizando con IA/i),
