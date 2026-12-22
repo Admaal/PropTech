@@ -9,12 +9,17 @@ import {
 
 const samplePdf = path.join(process.cwd(), "e2e", "fixtures", "sample.pdf");
 
+// `||` y no `??`: GitHub Actions pasa un secreto que no existe como texto vacío.
 const adminEmail =
-  process.env.E2E_ADMIN_EMAIL ?? process.env.PLATFORM_ADMIN_EMAIL ?? "admin@test.com";
+  process.env.E2E_ADMIN_EMAIL || process.env.PLATFORM_ADMIN_EMAIL || "admin@test.com";
 const adminPassword =
-  process.env.PLATFORM_ADMIN_PASSWORD ?? process.env.DEMO_USER_PASSWORD ?? "";
+  process.env.PLATFORM_ADMIN_PASSWORD || process.env.DEMO_USER_PASSWORD || "";
 
 test.beforeEach(({}, testInfo) => {
+  // En CI, saltarse el test daría un verde que no ha comprobado nada.
+  if (process.env.CI && !adminPassword) {
+    throw new Error("Falta el secreto PLATFORM_ADMIN_PASSWORD para el E2E full-stack");
+  }
   test.skip(
     !adminPassword,
     "Define PLATFORM_ADMIN_PASSWORD para E2E full-stack",
