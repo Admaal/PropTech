@@ -71,3 +71,7 @@ supabase/.branches/
 
 # Configuración local de agentes
 .claude/
+
+# Valla (temporales locales)
+.valla/hooks/gauntlet.lock
+.valla/hooks/gate-timings.log

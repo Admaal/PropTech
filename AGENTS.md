@@ -288,3 +288,34 @@ Implement only what is requested.
   approximately 6 seconds for contract tests, 5 seconds for documentation
   links, 9 seconds for the tree/history secret scan, and 14 seconds for the
   full build. Re-measure these gates if the repository grows materially.
+
+---
+
+# 19. Quality Gates (Valla)
+
+The engine is `scripts/gates.ps1` (vendored, do not edit); project commands live
+in `scripts/gates.config.ps1`.
+
+- **Layers:** a route cannot import a repository (ADR-007). Check:
+  `apps/server/src/architecture.test.ts` and `pnpm --filter @proptech/server lint`.
+- **RED on every PR:** the `valla` check (`.github/workflows/valla.yml`) reverts the
+  production code of the diff to the base branch and requires the tests of the diff
+  to fail. The `sin-red` label skips it when no test can go red (a pure
+  refactor, a Terraform value); Dependabot PRs skip it.
+- **Exempt from RED:** `e2e/` and `playwright.config.ts` (they run against the
+  deployed demo), web pages and components (`apps/web/src/app|components/*.tsx`,
+  covered by that E2E), `package.json` and Dockerfiles. Web logic belongs in `apps/web/src/lib` with its test.
+- **Editor hooks:** the logic is in `.valla/hooks/`. The Antigravity adapter is in
+  `.agents/`; the adapters for other editors are local and not versioned. After an
+  edit they run `fast`; when the agent stops with pending changes, `full`.
+- **No mutation testing:** the code is mostly integration.
+- **Budgets:** `fast` 12 s per edited path, `full` 30 s. Measured on 2026-12-22
+  (Windows, warm cache, 3 runs): 10.3 s for `apps/server`, 7.1 s for
+  `services/mcp-ai`, 5.8 s for `apps/web`, 5.2 s for `packages/shared`; `full`
+  18.6 s. `supabase/tests/` runs `pnpm test:db`, which needs Docker.
+
+Commands:
+
+- Fast: `powershell -NoProfile -File scripts/gates.ps1 fast <path>`
+- Full: `powershell -NoProfile -File scripts/gates.ps1 full`
+- Before merging: `powershell -NoProfile -File scripts/gates.ps1 verify`
