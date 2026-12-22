@@ -300,10 +300,11 @@ in `scripts/gates.config.ps1`.
   `apps/server/src/architecture.test.ts` and `pnpm --filter @proptech/server lint`.
 - **RED on every PR:** the `valla` check (`.github/workflows/valla.yml`) reverts the
   production code of the diff to the base branch and requires the tests of the diff
-  to fail. The `sin-red` label skips it for pure refactors; Dependabot PRs skip it.
-- **Exempt from RED:** `e2e/` (it runs against the deployed demo), web pages and
-  components (`apps/web/src/app|components/*.tsx`, covered by that E2E) and
-  Dockerfiles. Web logic belongs in `apps/web/src/lib` with its test.
+  to fail. The `sin-red` label skips it when no test can go red (a pure
+  refactor, a Terraform value); Dependabot PRs skip it.
+- **Exempt from RED:** `e2e/` and `playwright.config.ts` (they run against the
+  deployed demo), web pages and components (`apps/web/src/app|components/*.tsx`,
+  covered by that E2E), `package.json` and Dockerfiles. Web logic belongs in `apps/web/src/lib` with its test.
 - **Editor hooks:** the logic is in `.valla/hooks/`. The Antigravity adapter is in
   `.agents/`; the adapters for other editors are local and not versioned. After an
   edit they run `fast`; when the agent stops with pending changes, `full`.

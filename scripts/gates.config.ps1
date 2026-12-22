@@ -43,5 +43,8 @@ $TestFilePattern = '(?i)^(?!e2e/).*(\.(test|spec)\.[^/]+$|(^|/)__tests__/|(^|/)t
 $RedExemptPatterns = @(
   '^e2e/',
   '^apps/web/src/(app|components)/.+\.tsx$',
+  '^playwright\.config\.ts$',
+  # Versiones y scripts: los cubren la suite, la auditoria y los builds de ci.yml.
+  '(^|/)package\.json$',
   '(^|/)Dockerfile$'
 )
