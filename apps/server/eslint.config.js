@@ -15,4 +15,21 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // ADR-007: routes -> services -> repositories.
+    files: ["src/routes/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/repositories/**"],
+              message: "Una ruta llama a un servicio, no a un repositorio (ADR-007).",
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

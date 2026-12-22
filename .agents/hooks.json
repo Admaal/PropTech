@@ -1,0 +1,23 @@
+{
+  "admaal-kit-valla": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File hooks/agy-hook.ps1 -Event post",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File hooks/agy-hook.ps1 -Event stop",
+        "timeout": 1800
+      }
+    ]
+  }
+}

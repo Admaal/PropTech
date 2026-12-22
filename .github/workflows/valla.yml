@@ -1,0 +1,43 @@
+name: Valla
+
+on:
+  # labeled y unlabeled: al poner o quitar `sin-red` hay que volver a evaluar verify.
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: valla-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # La suite completa la corre ci.yml. Aquí solo se repite el RED: la producción del PR
+  # vuelve a la base y los tests del PR tienen que fallar.
+  valla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: scripts/gates.ps1 verify
+        shell: pwsh
+        env:
+          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          VALLA_SKIP_RED: ${{ (contains(github.event.pull_request.labels.*.name, 'sin-red') || github.event.pull_request.user.login == 'dependabot[bot]') && '1' || '' }}
+        run: ./scripts/gates.ps1 verify
