@@ -28,22 +28,10 @@ System components:
 - Keep diffs small and understandable.
 - Prefer readability over cleverness.
 - Do not implement speculative features.
+- Look for a solution in this order: existing code, the standard library, the platform,
+  an existing dependency, new code.
 
 The system is optimized for maintainability, not theoretical elegance.
-
----
-
-# 3. Decision Ladder (Strict Order)
-
-Before writing code, evaluate in order:
-
-1. Does this need to exist at all? (YAGNI)
-2. Does it already exist in the codebase? Reuse it.
-3. Does the standard library solve it?
-4. Does the platform provide it?
-5. Does an existing dependency solve it?
-6. Can it be simpler without losing clarity?
-7. Only then implement minimal code.
 
 ---
 
@@ -77,6 +65,7 @@ Before writing code, evaluate in order:
 - Push filtering, sorting, and aggregation to SQL when possible.
 - Avoid N+1 queries.
 - Use indexes for performance-critical queries.
+- Use pagination for large datasets.
 
 ---
 
@@ -131,16 +120,6 @@ Before writing code, evaluate in order:
 - Do NOT test trivial functions or getters.
 - Avoid excessive mocking.
 - Prefer real dependencies when feasible (e.g., RLS tests against Supabase in CI).
-
----
-
-# 11. Performance Rules
-
-- Do not optimize prematurely.
-- Prefer correct design over micro-optimizations.
-- Push computation to database when appropriate.
-- Use indexes instead of application-level filtering.
-- Use pagination for large datasets.
 
 ---
 
@@ -223,30 +202,12 @@ A task is only complete when:
 
 ---
 
-# 16. Communication Behavior
-
-If a request is overly complex or ambiguous:
-
-Ask:
-"Do you actually need X, or would a simpler Y solve the problem?"
-
-When multiple solutions exist:
-
-- Choose the simplest maintainable option
-- Briefly explain trade-offs
-- Avoid speculative implementations
-
-Do not over-engineer.
-
-Do not implement future requirements.
-
-Implement only what is requested.
-
----
-
 # 17. Planning, TDD, and Selective SDD
 
-- Exempt from both lanes: typos, obvious mechanical changes, and disposable spikes.
+- Exempt from every lane: typos, obvious mechanical changes, and disposable spikes.
+- **Short lane (contained bug):** when the correct behavior is known, the fix is
+  reversible and stays in one area, and no item in the risk checklist applies, go
+  straight to a failing test that reproduces the bug, then the fix. No plan or approval.
 - **Default lane (feature or behavior change):** enter Plan Mode and state the
   observable behavior, the test proving each point, and what is out of scope.
   Include tests and gates (`postToolUse`, `stop`, or `CI`) for any affirmative
@@ -259,11 +220,11 @@ Implement only what is requested.
   path in chat without pasting the full body and wait for explicit approval;
   only on the following turn set `confirmed: true`, then plan and trace each
   `AC-*` criterion.
-- **TDD:** start with a real test derived from the approved plan (or `AC-*`),
-  run it and confirm it fails before touching production code, then implement
-  the minimal GREEN solution and REFACTOR without weakening assertions. Verify
-  at least one check against the real artifact (running app, endpoint, or
-  browser flow).
+- **TDD:** write the test first for domain logic, money, permissions and bugs. For UI
+  and integrations it may come later, in the same PR. The test must always fail
+  without the new code. Implement the minimal GREEN solution and REFACTOR without
+  weakening assertions. Verify at least one check against the real artifact (running
+  app, endpoint, or browser flow).
 - For existing behavior, work the delta (`ADDED`, `MODIFIED`, `REMOVED`) instead
   of retro-specifying the system. Archive completed specs under
   `docs/specs/archive/` with an entry in `docs/specs/archive/README.md`.
